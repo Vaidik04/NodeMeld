@@ -1,0 +1,14 @@
+R_DEF: Internal format may change without notice
+local
+drawable ic_launcher_foreground
+mipmap ic_launcher
+mipmap ic_launcher_round
+string app_name
+string notification_active_content
+string notification_active_title
+string notification_channel_desc
+string notification_channel_name
+string notification_stop_action
+style Theme.SwarmOS
+xml data_extraction_rules
+xml file_paths

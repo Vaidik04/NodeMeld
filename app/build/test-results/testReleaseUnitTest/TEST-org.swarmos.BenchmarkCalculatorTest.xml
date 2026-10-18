@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.swarmos.BenchmarkCalculatorTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-10-18T14:57:43" hostname="DESKTOP-E2I9T34" time="0.002">
+  <properties/>
+  <testcase name="calculateThroughput returns tasks per second" classname="org.swarmos.BenchmarkCalculatorTest" time="0.002"/>
+  <testcase name="calculateThroughput returns zero for zero or negative inputs" classname="org.swarmos.BenchmarkCalculatorTest" time="0.0"/>
+  <testcase name="calculateSpeedup reports honest slowdown when swarm is slower" classname="org.swarmos.BenchmarkCalculatorTest" time="0.0"/>
+  <testcase name="calculateSpeedup returns valid rounded ratio" classname="org.swarmos.BenchmarkCalculatorTest" time="0.0"/>
+  <testcase name="calculateSpeedup guards against zero and negative durations" classname="org.swarmos.BenchmarkCalculatorTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

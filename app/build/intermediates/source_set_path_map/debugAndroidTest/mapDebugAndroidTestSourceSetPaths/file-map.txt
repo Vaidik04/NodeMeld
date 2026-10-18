@@ -1,0 +1,5 @@
+org.swarmos.test.app-core-1.6.1-0 C:\Users\PC\.gradle\caches\8.9\transforms\7bd417078fccf0daf3e10be132fdcc5b\transformed\core-1.6.1\res
+org.swarmos.test.app-androidTest-1 D:\SwarmOS\app\build\generated\res\resValues\androidTest\debug
+org.swarmos.test.app-mergeDebugAndroidTestResources-2 D:\SwarmOS\app\build\intermediates\incremental\debugAndroidTest\mergeDebugAndroidTestResources\merged.dir
+org.swarmos.test.app-mergeDebugAndroidTestResources-3 D:\SwarmOS\app\build\intermediates\incremental\debugAndroidTest\mergeDebugAndroidTestResources\stripped.dir
+org.swarmos.test.app-debugAndroidTest-4 D:\SwarmOS\app\build\intermediates\merged_res\debugAndroidTest\mergeDebugAndroidTestResources

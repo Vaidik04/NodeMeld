@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.swarmos.TaskStateMachineTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-10-18T14:57:43" hostname="DESKTOP-E2I9T34" time="0.005">
+  <properties/>
+  <testcase name="onAccepted transitions from OFFERED to ACCEPTED with matching attemptId" classname="org.swarmos.TaskStateMachineTest" time="0.001"/>
+  <testcase name="enqueue moves task from CREATED to QUEUED" classname="org.swarmos.TaskStateMachineTest" time="0.0"/>
+  <testcase name="offerToPeer assigns peer and increments attempt count" classname="org.swarmos.TaskStateMachineTest" time="0.001"/>
+  <testcase name="retryable error requeues when attempts remain" classname="org.swarmos.TaskStateMachineTest" time="0.0"/>
+  <testcase name="onSucceeded marks task SUCCEEDED with result payload" classname="org.swarmos.TaskStateMachineTest" time="0.0"/>
+  <testcase name="onStarted transitions to RUNNING with extended lease" classname="org.swarmos.TaskStateMachineTest" time="0.0"/>
+  <testcase name="retryable error transitions to FAILED when max attempts exhausted" classname="org.swarmos.TaskStateMachineTest" time="0.0"/>
+  <testcase name="terminal error transitions immediately to FAILED" classname="org.swarmos.TaskStateMachineTest" time="0.0"/>
+  <testcase name="cannot enqueue task not in CREATED state" classname="org.swarmos.TaskStateMachineTest" time="0.001"/>
+  <testcase name="cancellation request transitions to CANCEL_REQUESTED and CANCELED" classname="org.swarmos.TaskStateMachineTest" time="0.0"/>
+  <testcase name="onAccepted rejected if attemptId does not match" classname="org.swarmos.TaskStateMachineTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
