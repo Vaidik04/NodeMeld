@@ -31,11 +31,12 @@
 
 ## 2. Real Execution Output
 - **Unit Tests Command**: `.\gradlew.bat test`
-  - Output: `BUILD SUCCESSFUL in 47s (51 actionable tasks: 20 executed, 31 up-to-date)`
+  - Output: `BUILD SUCCESSFUL in 33s (51 actionable tasks: 19 executed, 32 up-to-date)`
   - Tests Passed: `TaskStateMachineTest`, `SchedulerPolicyTest`, `ProtocolSerializationTest`, `BenchmarkCalculatorTest`, `ExportEscapingTest`.
 - **Assemble Command**: `.\gradlew.bat assembleDebug`
-  - Output: `BUILD SUCCESSFUL in 44s (37 actionable tasks: 19 executed, 18 up-to-date)`
-  - Output Artifact: `app/build/outputs/apk/debug/app-debug.apk` (63,288,397 bytes).
+  - Output: `BUILD SUCCESSFUL in 16s (37 actionable tasks: 4 executed, 33 up-to-date)`
+  - Output Artifact: `app/build/outputs/apk/debug/app-debug.apk` (63,304,781 bytes / 60.3 MB).
+  - Bundled Native ML Kit Libraries: `libmlkit_google_ocr_pipeline.so` verified packaged inside APK.
 
 ---
 
