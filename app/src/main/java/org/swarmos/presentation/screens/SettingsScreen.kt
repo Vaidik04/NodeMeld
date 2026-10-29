@@ -13,7 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.AlertDialog
@@ -69,7 +69,7 @@ fun SettingsScreen(
                 title = { Text("Settings & Privacy") },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -183,6 +183,79 @@ fun SettingsScreen(
                             checked = preferences.keepOcrText,
                             onCheckedChange = onKeepOcrTextChanged
                         )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            Text(
+                text = "Research Diagnostics & Failure Injection",
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onBackground
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                )
+            ) {
+                var injectionEnabled by remember { mutableStateOf(org.swarmos.domain.failure.FailureInjector.config.enableInjection) }
+                var corruptHash by remember { mutableStateOf(org.swarmos.domain.failure.FailureInjector.config.injectCorruptHash) }
+
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Fault Injection Engine",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+                            )
+                            Text(
+                                text = "Inject artificial faults to evaluate protocol recovery.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = injectionEnabled,
+                            onCheckedChange = {
+                                injectionEnabled = it
+                                org.swarmos.domain.failure.FailureInjector.config = org.swarmos.domain.failure.FailureInjector.config.copy(
+                                    enableInjection = it
+                                )
+                            }
+                        )
+                    }
+
+                    if (injectionEnabled) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Corrupt SHA-256 Checksum",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Switch(
+                                checked = corruptHash,
+                                onCheckedChange = {
+                                    corruptHash = it
+                                    org.swarmos.domain.failure.FailureInjector.config = org.swarmos.domain.failure.FailureInjector.config.copy(
+                                        injectCorruptHash = it
+                                    )
+                                }
+                            )
+                        }
                     }
                 }
             }

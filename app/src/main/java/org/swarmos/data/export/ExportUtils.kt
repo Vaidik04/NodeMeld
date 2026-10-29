@@ -30,7 +30,7 @@ object ExportUtils {
     fun generateCsv(results: List<ResultEntity>): String {
         val sb = StringBuilder()
         // Header
-        sb.append("ResultId,TaskId,AttemptId,ExecutorVersion,ScriptUsed,DurationMs,OutputSizeBytes,AcceptedAt,Text\n")
+        sb.append("ResultId,TaskId,AttemptId,ExecutorVersion,ScriptUsed,DurationMs,OutputSizeBytes,AcceptedAt,VerificationLevel,Text\n")
         val dateFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
 
         for (r in results) {
@@ -43,6 +43,7 @@ object ExportUtils {
             sb.append(r.processingDurationMs).append(",")
             sb.append(r.outputSizeBytes).append(",")
             sb.append(escapeCsvField(dateStr)).append(",")
+            sb.append(escapeCsvField(r.verificationLevel)).append(",")
             sb.append(escapeCsvField(r.text)).append("\n")
         }
         return sb.toString()
@@ -66,6 +67,73 @@ object ExportUtils {
             sb.append(r.text).append("\n\n")
         }
         return sb.toString()
+    }
+
+    /**
+     * Exports a non-sensitive benchmark reproducibility bundle in JSON format.
+     * Contains execution metrics, methodology, environment metadata, but zero document text.
+     */
+    fun exportBenchmarkBundleJson(benchmarks: List<org.swarmos.data.local.BenchmarkRunEntity>): String {
+        val json = kotlinx.serialization.json.buildJsonObject {
+            put("bundleType", kotlinx.serialization.json.JsonPrimitive("SWARMOS_BENCHMARK_EXPERIMENT_BUNDLE"))
+            put("exportedAt", kotlinx.serialization.json.JsonPrimitive(System.currentTimeMillis()))
+            put("appVersion", kotlinx.serialization.json.JsonPrimitive("1.0.0"))
+            put("protocolVersion", kotlinx.serialization.json.JsonPrimitive(1))
+            put("executorVersion", kotlinx.serialization.json.JsonPrimitive("MLKit-Text-16.0.1"))
+            put("containsUserContent", kotlinx.serialization.json.JsonPrimitive(false))
+            put("runs", kotlinx.serialization.json.buildJsonArray {
+                for (b in benchmarks) {
+                    add(
+                        kotlinx.serialization.json.buildJsonObject {
+                            put("runId", kotlinx.serialization.json.JsonPrimitive(b.runId))
+                            put("mode", kotlinx.serialization.json.JsonPrimitive(b.mode))
+                            put("peerCount", kotlinx.serialization.json.JsonPrimitive(b.peerCount))
+                            put("datasetCount", kotlinx.serialization.json.JsonPrimitive(b.datasetCount))
+                            put("totalBytes", kotlinx.serialization.json.JsonPrimitive(b.totalBytes))
+                            put("durationMs", kotlinx.serialization.json.JsonPrimitive(b.durationMs))
+                            put("throughputTasksPerSec", kotlinx.serialization.json.JsonPrimitive(b.throughputTasksPerSec))
+                            put("successCount", kotlinx.serialization.json.JsonPrimitive(b.successCount))
+                            put("failureCount", kotlinx.serialization.json.JsonPrimitive(b.failureCount))
+                            put("retryCount", kotlinx.serialization.json.JsonPrimitive(b.retryCount))
+                            put("conditions", kotlinx.serialization.json.JsonPrimitive(b.conditions))
+                        }
+                    )
+                }
+            })
+        }
+        val format = kotlinx.serialization.json.Json { prettyPrint = true }
+        return format.encodeToString(kotlinx.serialization.json.JsonObject.serializer(), json)
+    }
+
+    /**
+     * Exports a non-sensitive digital-twin simulation experiment bundle in JSON format.
+     */
+    fun exportSimulationBundleJson(simulations: List<org.swarmos.data.local.SimulationRunEntity>): String {
+        val json = kotlinx.serialization.json.buildJsonObject {
+            put("bundleType", kotlinx.serialization.json.JsonPrimitive("SWARMOS_SIMULATION_TRACE_BUNDLE"))
+            put("isSimulated", kotlinx.serialization.json.JsonPrimitive(true))
+            put("exportedAt", kotlinx.serialization.json.JsonPrimitive(System.currentTimeMillis()))
+            put("runs", kotlinx.serialization.json.buildJsonArray {
+                for (s in simulations) {
+                    add(
+                        kotlinx.serialization.json.buildJsonObject {
+                            put("runId", kotlinx.serialization.json.JsonPrimitive(s.runId))
+                            put("seed", kotlinx.serialization.json.JsonPrimitive(s.seed))
+                            put("strategyName", kotlinx.serialization.json.JsonPrimitive(s.strategyName))
+                            put("workerCount", kotlinx.serialization.json.JsonPrimitive(s.workerCount))
+                            put("taskCount", kotlinx.serialization.json.JsonPrimitive(s.taskCount))
+                            put("makespanVirtualMs", kotlinx.serialization.json.JsonPrimitive(s.makespanVirtualMs))
+                            put("throughputTasksPerVirtualSec", kotlinx.serialization.json.JsonPrimitive(s.throughputTasksPerVirtualSec))
+                            put("retriesCount", kotlinx.serialization.json.JsonPrimitive(s.retriesCount))
+                            put("failedTasksCount", kotlinx.serialization.json.JsonPrimitive(s.failedTasksCount))
+                            put("wastedWorkCount", kotlinx.serialization.json.JsonPrimitive(s.wastedWorkCount))
+                        }
+                    )
+                }
+            })
+        }
+        val format = kotlinx.serialization.json.Json { prettyPrint = true }
+        return format.encodeToString(kotlinx.serialization.json.JsonObject.serializer(), json)
     }
 
     /**

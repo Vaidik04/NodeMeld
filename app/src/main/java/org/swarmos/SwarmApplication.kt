@@ -24,11 +24,36 @@ class SwarmApplication : Application() {
     val tempFileManager by lazy { TempFileManager(this) }
 
     val ocrExecutor by lazy { MlKitOcrExecutor(this) }
+    val qrExecutor by lazy { org.swarmos.executor.QrBarcodeExecutor(this) }
+    val imgNormExecutor by lazy { org.swarmos.executor.ImageNormalizeExecutor(this) }
+    val textNormExecutor by lazy { org.swarmos.executor.TextNormalizeExecutor() }
+    val redactExecutor by lazy { org.swarmos.executor.PatternRedactExecutor() }
 
     val executorRegistry by lazy {
         ExecutorRegistry().apply {
             register(ocrExecutor)
+            register(qrExecutor)
+            register(imgNormExecutor)
+            register(textNormExecutor)
+            register(redactExecutor)
         }
+    }
+
+    val workflowOrchestrator by lazy {
+        org.swarmos.domain.workflow.WorkflowOrchestrator(
+            database = database,
+            context = this,
+            executorRegistry = executorRegistry,
+            tempFileManager = tempFileManager
+        )
+    }
+
+    val digitalTwinSimulator by lazy {
+        org.swarmos.domain.simulator.DigitalTwinSimulator()
+    }
+
+    val federatedEngine by lazy {
+        org.swarmos.domain.federated.FederatedLearningEngine()
     }
 
     val benchmarkRunner by lazy {
@@ -62,10 +87,15 @@ class SwarmApplication : Application() {
         super.onCreate()
         SafeLogger.i("SwarmApplication", "app_started")
 
-        // Startup temp file purge
+        // Startup temp file purge & seed built-in workflow definitions
         appScope.launch(Dispatchers.IO) {
             tempFileManager.purgeTemporaryFiles()
             SafeLogger.i("SwarmApplication", "startup_temp_purged")
+
+            // Seed built-in workflow templates
+            val dao = database.workflowDao()
+            dao.insertDefinition(org.swarmos.domain.workflow.WorkflowTemplates.toEntity(org.swarmos.domain.workflow.WorkflowTemplates.DOCUMENT_INTELLIGENCE))
+            dao.insertDefinition(org.swarmos.domain.workflow.WorkflowTemplates.toEntity(org.swarmos.domain.workflow.WorkflowTemplates.MEDIA_TRIAGE))
         }
     }
 }

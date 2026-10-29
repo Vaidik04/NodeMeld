@@ -1,3 +1,0 @@
-org.swarmos.test
-style WhiteBackgroundDialogTheme
-style WhiteBackgroundTheme

@@ -46,6 +46,14 @@ class BenchmarkRunner(
             val durationMs = if (result is ExecutorResult.Success) result.durationMs else elapsedMs
             val throughput = BenchmarkCalculator.calculateThroughput(if (success) 1 else 0, durationMs)
 
+            val accuracy = if (result is ExecutorResult.Success) {
+                OcrQualityMetrics.evaluate(OcrQualityMetrics.SYNTHETIC_BENCHMARK_GROUND_TRUTH, result.text)
+            } else null
+
+            val accuracyDetail = if (accuracy?.characterErrorRate != null) {
+                " | CER: ${accuracy.characterErrorRate}, WER: ${accuracy.wordErrorRate}"
+            } else ""
+
             val benchmarkEntity = BenchmarkRunEntity(
                 runId = runId,
                 timestamp = System.currentTimeMillis(),
@@ -59,7 +67,7 @@ class BenchmarkRunner(
                 retryCount = 0,
                 speedupRatio = if (peerCount > 1) 1.0 else null,
                 throughputTasksPerSec = throughput,
-                conditions = "Bundled ML Kit Text Recognition on standardized 1000x800 test document; offline"
+                conditions = "Bundled ML Kit Text Recognition on standardized 1000x800 test document; offline$accuracyDetail"
             )
 
             database.benchmarkDao().insertBenchmark(benchmarkEntity)

@@ -59,6 +59,21 @@ enum class ConnectionState {
  */
 object TaskTypes {
     const val OCR_MLKIT = "TASK_TYPE_OCR_MLKIT"
+    const val QR_BARCODE = "TASK_TYPE_QR_BARCODE"
+    const val IMAGE_NORMALIZE = "TASK_TYPE_IMAGE_NORMALIZE"
+    const val TEXT_NORMALIZE = "TASK_TYPE_TEXT_NORMALIZE"
+    const val PATTERN_REDACT = "TASK_TYPE_PATTERN_REDACT"
+}
+
+/**
+ * Result verification level expressing level of certainty/evidence.
+ */
+enum class VerificationLevel {
+    TRANSFER_VALIDATED,     // SHA-256 payload integrity check passed
+    SCHEMA_VALIDATED,       // Output schema validated
+    REEXECUTED_MATCH,       // Deterministic re-execution matched output
+    CROSS_CHECKED,          // Cross-verified across independent peers
+    UNVERIFIED_COMPUTATION  // Transport accepted, calculation not independently audited
 }
 
 /**
@@ -180,4 +195,110 @@ data class BenchmarkRun(
     val speedupRatio: Double? = null,
     val throughputTasksPerSec: Double = 0.0,
     val conditions: String
+)
+
+/**
+ * State of a node within a DAG workflow run.
+ */
+enum class WorkflowNodeState {
+    BLOCKED_BY_DEPENDENCY,
+    READY,
+    QUEUED,
+    RUNNING,
+    SUCCEEDED,
+    FAILED,
+    CANCELED,
+    SKIPPED
+}
+
+/**
+ * Workflow execution placement policy.
+ */
+enum class ExecutionPolicy {
+    COORDINATOR_ONLY,
+    ELIGIBLE_WORKERS,
+    USER_APPROVED_PEER_TRANSFER
+}
+
+@Serializable
+data class WorkflowNodeSpec(
+    val nodeId: String,
+    val title: String,
+    val taskType: String,
+    val requiredExecutorVersion: String = "1.0",
+    val executionPolicy: ExecutionPolicy = ExecutionPolicy.ELIGIBLE_WORKERS,
+    val inputSchema: String = "default",
+    val outputSchema: String = "default"
+)
+
+@Serializable
+data class WorkflowEdge(
+    val fromNodeId: String,
+    val toNodeId: String
+)
+
+@Serializable
+data class WorkflowDefinition(
+    val workflowId: String,
+    val version: Int = 1,
+    val title: String,
+    val description: String,
+    val nodes: List<WorkflowNodeSpec>,
+    val edges: List<WorkflowEdge>,
+    val requiresConsent: Boolean = true
+)
+
+data class WorkflowRun(
+    val runId: String,
+    val workflowId: String,
+    val state: String,
+    val startedAt: Long = System.currentTimeMillis(),
+    val completedAt: Long? = null
+)
+
+data class WorkflowNodeRun(
+    val runId: String,
+    val nodeId: String,
+    val taskId: String?,
+    val state: WorkflowNodeState = WorkflowNodeState.BLOCKED_BY_DEPENDENCY,
+    val outputArtifact: String? = null,
+    val failureCode: String? = null,
+    val updatedAt: Long = System.currentTimeMillis()
+)
+
+/**
+ * Digital twin virtual-time simulation models.
+ */
+data class SimWorkerProfile(
+    val alias: String,
+    val speedFactor: Double = 1.0, // Multiplier for base execution time
+    val failureRate: Double = 0.0, // 0.0 to 1.0
+    val maxInFlight: Int = 2,
+    val latencyMeanMs: Long = 150L
+)
+
+data class SimulationRun(
+    val runId: String,
+    val seed: Long,
+    val strategyName: String,
+    val workerCount: Int,
+    val taskCount: Int,
+    val makespanVirtualMs: Long,
+    val throughputTasksPerVirtualSec: Double,
+    val retriesCount: Int,
+    val failedTasksCount: Int,
+    val wastedWorkCount: Int,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+/**
+ * Federated Learning toy educational model.
+ */
+data class FederatedRound(
+    val roundNumber: Int,
+    val modelVersion: Int,
+    val participatingPeers: Int,
+    val aggregatedWeights: List<Double>,
+    val meanLoss: Double,
+    val timestamp: Long = System.currentTimeMillis()
 )

@@ -125,6 +125,10 @@ fun SwarmAppContent(app: SwarmApplication, preferences: UserPreferences) {
     // Observe Database
     val allResults by app.database.resultDao().getAllResults().collectAsState(initial = emptyList())
     val allBenchmarks by app.database.benchmarkDao().getAllBenchmarks().collectAsState(initial = emptyList())
+    val allWorkflows by app.database.workflowDao().getAllDefinitions().collectAsState(initial = emptyList())
+    val allWorkflowRuns by app.database.workflowDao().getAllRuns().collectAsState(initial = emptyList())
+    val allSimulations by app.database.simulationDao().getAllSimulations().collectAsState(initial = emptyList())
+    val allFederatedRounds by app.database.federatedDao().getAllRounds().collectAsState(initial = emptyList())
 
     var activeSessionId by remember { mutableStateOf<String?>(null) }
     var currentRole by remember { mutableStateOf<SwarmRole?>(null) }
@@ -232,7 +236,11 @@ fun SwarmAppContent(app: SwarmApplication, preferences: UserPreferences) {
                 },
                 onViewResultsClick = { navController.navigate("results") },
                 onBenchmarkClick = { navController.navigate("benchmark") },
-                onSettingsClick = { navController.navigate("settings") }
+                onSettingsClick = { navController.navigate("settings") },
+                onWorkflowLibraryClick = { navController.navigate("workflow_library") },
+                onDigitalTwinClick = { navController.navigate("digital_twin") },
+                onModelLabClick = { navController.navigate("model_lab") },
+                onFederatedLabClick = { navController.navigate("federated_lab") }
             )
         }
 
@@ -353,7 +361,11 @@ fun SwarmAppContent(app: SwarmApplication, preferences: UserPreferences) {
                 onBackClick = { navController.popBackStack() },
                 onCancelTaskClick = { taskId: String ->
                     scope.launch(Dispatchers.IO) {
-                        app.database.taskDao().cancelTask(taskId, System.currentTimeMillis())
+                        if (currentRole == SwarmRole.COORDINATOR) {
+                            app.coordinatorEngine.cancelTask(taskId)
+                        } else {
+                            app.database.taskDao().cancelTask(taskId, System.currentTimeMillis())
+                        }
                     }
                 }
             )
@@ -409,6 +421,11 @@ fun SwarmAppContent(app: SwarmApplication, preferences: UserPreferences) {
                             Toast.makeText(context, "Benchmark Error: ${e.message}", Toast.LENGTH_LONG).show()
                         }
                     }
+                },
+                onExportBundleClick = {
+                    val bundleJson = ExportUtils.exportBenchmarkBundleJson(allBenchmarks)
+                    val intent = ExportUtils.createShareIntent(context, bundleJson, "swarmos_benchmark_bundle.json", "application/json")
+                    context.startActivity(android.content.Intent.createChooser(intent, "Share Benchmark Experiment Bundle"))
                 }
             )
         }
@@ -429,7 +446,84 @@ fun SwarmAppContent(app: SwarmApplication, preferences: UserPreferences) {
                         app.database.peerDao().clearAllPeers()
                         app.database.sessionEventDao().clearAllEvents()
                         app.database.benchmarkDao().clearAllBenchmarks()
+                        app.database.simulationDao().clearAllSimulations()
+                        app.database.federatedDao().clearAllRounds()
                         app.tempFileManager.purgeAllTaskFiles()
+                    }
+                }
+            )
+        }
+
+        composable("workflow_library") {
+            org.swarmos.presentation.screens.WorkflowLibraryScreen(
+                workflowDefinitions = allWorkflows,
+                workflowRuns = allWorkflowRuns,
+                onBackClick = { navController.popBackStack() },
+                onExecuteWorkflow = { def ->
+                    scope.launch(Dispatchers.IO) {
+                        val runId = app.workflowOrchestrator.startWorkflowRun(def)
+                        launch(Dispatchers.Main) {
+                            Toast.makeText(context, "Executing DAG: ${def.title}...", Toast.LENGTH_SHORT).show()
+                        }
+                        val finalRun = app.workflowOrchestrator.executeWorkflowRun(runId, def)
+                        launch(Dispatchers.Main) {
+                            Toast.makeText(context, "DAG ${def.title}: ${finalRun.state}", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            )
+        }
+
+        composable("digital_twin") {
+            org.swarmos.presentation.screens.DigitalTwinScreen(
+                simulationHistory = allSimulations,
+                onBackClick = { navController.popBackStack() },
+                onRunSimulation = { params ->
+                    val run = app.digitalTwinSimulator.runSimulation(params)
+                    scope.launch(Dispatchers.IO) {
+                        app.database.simulationDao().insertSimulation(app.digitalTwinSimulator.toEntity(run))
+                    }
+                    run
+                }
+            )
+        }
+
+        composable("model_lab") {
+            org.swarmos.presentation.screens.ModelLabScreen(
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable("federated_lab") {
+            org.swarmos.presentation.screens.FederatedLabScreen(
+                roundsHistory = allFederatedRounds,
+                onBackClick = { navController.popBackStack() },
+                onRunRound = { clientCount ->
+                    scope.launch(Dispatchers.IO) {
+                        val nextRoundNum = (allFederatedRounds.maxOfOrNull { it.roundNumber } ?: 0) + 1
+                        val latestRound = allFederatedRounds.firstOrNull()
+                        val currentWeights = latestRound?.let {
+                            try {
+                                kotlinx.serialization.json.Json.decodeFromString<List<Double>>(it.weightsJson)
+                            } catch (e: Exception) { listOf(0.5, -0.2, 0.1, 0.8) }
+                        } ?: listOf(0.5, -0.2, 0.1, 0.8)
+
+                        val updates = (1..clientCount).map { i ->
+                            app.federatedEngine.generateSyntheticClientUpdate(
+                                peerId = "Client-$i",
+                                currentWeights = currentWeights,
+                                seed = System.currentTimeMillis() + i
+                            )
+                        }
+                        val aggregatedRound = app.federatedEngine.aggregate(
+                            updates = updates,
+                            roundNumber = nextRoundNum,
+                            modelVersion = nextRoundNum
+                        )
+                        app.database.federatedDao().insertRound(app.federatedEngine.toEntity(aggregatedRound))
+                        launch(Dispatchers.Main) {
+                            Toast.makeText(context, "Completed Round #$nextRoundNum (Loss: ${aggregatedRound.meanLoss})", Toast.LENGTH_SHORT).show()
+                        }
                     }
                 }
             )

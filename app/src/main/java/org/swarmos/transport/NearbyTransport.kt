@@ -181,8 +181,10 @@ class NearbyConnectionsTransport(
             if (update.status == PayloadTransferUpdate.Status.SUCCESS) {
                 val payload = incomingFilePayloads.remove(update.payloadId)
                 if (payload != null && payload.type == Payload.Type.FILE) {
-                    val javaFile = payload.asFile()?.asJavaFile() ?: run {
-                        val uri = payload.asFile()?.asUri()
+                    // Prefer URI path first (non-deprecated path), fall back to Java File
+                    val javaFile: File? = run {
+                        val payloadFile = payload.asFile()
+                        val uri = payloadFile?.asUri()
                         if (uri != null) {
                             try {
                                 val tempFile = File(context.cacheDir, "nearby_file_${payload.id}.tmp")
@@ -194,7 +196,10 @@ class NearbyConnectionsTransport(
                                 SafeLogger.w("NearbyTransport", "uri_copy_failed: ${e.message}")
                                 null
                             }
-                        } else null
+                        } else {
+                            @Suppress("DEPRECATION")
+                            payloadFile?.asJavaFile()
+                        }
                     }
                     SafeLogger.i("NearbyTransport", "file_received_success", "endpoint=$endpointId, id=${payload.id}")
                     if (javaFile != null) {

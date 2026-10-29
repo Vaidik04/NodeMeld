@@ -22,6 +22,8 @@ import org.swarmos.protocol.ProtocolCodec
 import org.swarmos.protocol.ProtocolLimits
 import org.swarmos.protocol.ResultAckPayload
 import org.swarmos.protocol.TaskAcceptPayload
+import org.swarmos.protocol.TaskCancelPayload
+import org.swarmos.protocol.CancelAckPayload
 import org.swarmos.protocol.TaskOfferPayload
 import org.swarmos.protocol.TaskProgressPayload
 import org.swarmos.protocol.TaskRejectPayload
@@ -188,11 +190,14 @@ class WorkerEngine(
             appVersionCode = 1,
             role = SwarmRole.WORKER.name
         )
+        // Use the session ID from the coordinator's first message if available;
+        // otherwise use a placeholder that the coordinator will fill in from its side.
+        val sessionIdToUse = activeSessionId ?: "PENDING_SESSION_HANDSHAKE"
         val envelope = Envelope(
             type = MessageType.HELLO,
             messageId = UUID.randomUUID().toString(),
             protocolVersion = ProtocolLimits.PROTOCOL_VERSION,
-            sessionId = activeSessionId ?: UUID.randomUUID().toString(),
+            sessionId = sessionIdToUse,
             senderPeerId = localPeerId,
             sentAt = System.currentTimeMillis(),
             payloadJson = ProtocolCodec.encodePayload(hello)
@@ -241,6 +246,22 @@ class WorkerEngine(
                 SafeLogger.i("WorkerEngine", "result_ack", "taskId=${ack.taskId.take(8)}, accepted=${ack.accepted}")
                 // Clean up any remaining temp files
                 tempFileManager.purgeTemporaryFiles()
+            }
+            MessageType.TASK_CANCEL -> {
+                val cancelMsg = ProtocolCodec.decodePayload<TaskCancelPayload>(envelope.payloadJson)
+                SafeLogger.i("WorkerEngine", "task_cancel_received", "taskId=${cancelMsg.taskId.take(8)}")
+                pendingOffers.remove(cancelMsg.taskId)
+                val cancelAck = CancelAckPayload(taskId = cancelMsg.taskId, attemptId = cancelMsg.attemptId)
+                val cancelAckJson = ProtocolCodec.encodePayload<CancelAckPayload>(cancelAck)
+                val ackEnvelope = Envelope(
+                    type = MessageType.CANCEL_ACK,
+                    messageId = UUID.randomUUID().toString(),
+                    sessionId = activeSessionId ?: "",
+                    senderPeerId = localPeerId,
+                    sentAt = System.currentTimeMillis(),
+                    payloadJson = cancelAckJson
+                )
+                transport.sendBytes(endpointId, ProtocolCodec.serializeEnvelope(ackEnvelope))
             }
             MessageType.SESSION_STOP -> {
                 coordinatorEndpointId = null

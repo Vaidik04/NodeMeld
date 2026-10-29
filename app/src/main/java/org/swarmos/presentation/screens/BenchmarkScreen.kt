@@ -15,8 +15,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Analytics
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Button
@@ -44,7 +44,8 @@ import org.swarmos.data.local.BenchmarkRunEntity
 fun BenchmarkScreen(
     benchmarks: List<BenchmarkRunEntity>,
     onBackClick: () -> Unit,
-    onRunBenchmarkClick: () -> Unit
+    onRunBenchmarkClick: () -> Unit,
+    onExportBundleClick: () -> Unit = {}
 ) {
     Scaffold(
         topBar = {
@@ -52,7 +53,17 @@ fun BenchmarkScreen(
                 title = { Text("Performance & Benchmarks") },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    if (benchmarks.isNotEmpty()) {
+                        IconButton(onClick = onExportBundleClick) {
+                            Icon(
+                                imageVector = Icons.Default.Info,
+                                contentDescription = "Export Research Bundle"
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(

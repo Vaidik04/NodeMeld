@@ -87,7 +87,7 @@ class SchedulerPolicyTest {
 
         val decision = scheduler.selectWorker(listOf(busyWorker, freeWorker), sampleTask, currentRotationCursor = 0)
         assertNotNull(decision)
-        assertEquals("p2", decision!!.selectedPeer.peerId)
+        assertEquals("p2", decision!!.selectedPeer?.peerId)
         assertTrue(decision.rationale.contains("least in-flight (0)"))
     }
 
@@ -100,20 +100,38 @@ class SchedulerPolicyTest {
         // First selection at cursor 0
         val decision0 = scheduler.selectWorker(workers, sampleTask, currentRotationCursor = 0)
         assertNotNull(decision0)
-        assertEquals("pA", decision0!!.selectedPeer.peerId)
+        assertEquals("pA", decision0!!.selectedPeer?.peerId)
         assertEquals(1, decision0.updatedCursor)
 
         // Second selection at cursor 1
         val decision1 = scheduler.selectWorker(workers, sampleTask, currentRotationCursor = 1)
         assertNotNull(decision1)
-        assertEquals("pB", decision1!!.selectedPeer.peerId)
+        assertEquals("pB", decision1!!.selectedPeer?.peerId)
         assertEquals(2, decision1.updatedCursor)
     }
 
     @Test
-    fun `selectWorker returns null if no workers are eligible`() {
+    fun `selectWorker returns null if no workers are eligible and coordinator cannot execute`() {
         val busyWorker = basePeer.copy(inFlightCount = 2, maxInFlightTasks = 2)
-        val decision = scheduler.selectWorker(listOf(busyWorker), sampleTask, currentRotationCursor = 0)
+        val decision = scheduler.selectWorker(listOf(busyWorker), sampleTask, currentRotationCursor = 0, coordinatorCanExecute = false)
         assertNull(decision)
+    }
+
+    @Test
+    fun `cost-aware strategy prefers local execution when remote cost exceeds local cost significantly`() {
+        // Very large task where transfer overhead dominates
+        val largeTask = sampleTask.copy(inputSizeBytes = 12 * 1024 * 1024L)
+        val remotePeer = basePeer.copy(inFlightCount = 1)
+        val decision = scheduler.selectWorker(
+            candidates = listOf(remotePeer),
+            task = largeTask,
+            currentRotationCursor = 0,
+            strategy = org.swarmos.domain.scheduler.SchedulerStrategy.COST_AWARE,
+            coordinatorCanExecute = true
+        )
+        assertNotNull(decision)
+        assertTrue(decision!!.preferLocal)
+        assertNull(decision.selectedPeer)
+        assertTrue(decision.rationale.contains("Cost-aware break-even"))
     }
 }

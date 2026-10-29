@@ -144,3 +144,84 @@ interface BenchmarkDao {
     @Query("DELETE FROM benchmarks")
     suspend fun clearAllBenchmarks()
 }
+
+@Dao
+interface AttemptDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAttempt(attempt: AttemptEntity)
+
+    @Update
+    suspend fun updateAttempt(attempt: AttemptEntity)
+
+    @Query("SELECT * FROM attempts WHERE taskId = :taskId ORDER BY attemptNumber ASC")
+    suspend fun getAttemptsForTask(taskId: String): List<AttemptEntity>
+
+    @Query("SELECT * FROM attempts WHERE attemptId = :attemptId LIMIT 1")
+    suspend fun getAttemptById(attemptId: String): AttemptEntity?
+
+    @Query("DELETE FROM attempts WHERE taskId = :taskId")
+    suspend fun deleteAttemptsForTask(taskId: String)
+
+    @Query("DELETE FROM attempts WHERE sessionId = :sessionId")
+    suspend fun deleteAttemptsForSession(sessionId: String)
+
+    @Query("DELETE FROM attempts")
+    suspend fun clearAllAttempts()
+}
+
+@Dao
+interface WorkflowDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertDefinition(definition: WorkflowDefinitionEntity)
+
+    @Query("SELECT * FROM workflow_definitions")
+    fun getAllDefinitions(): Flow<List<WorkflowDefinitionEntity>>
+
+    @Query("SELECT * FROM workflow_definitions WHERE workflowId = :id LIMIT 1")
+    suspend fun getDefinition(id: String): WorkflowDefinitionEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertRun(run: WorkflowRunEntity)
+
+    @Update
+    suspend fun updateRun(run: WorkflowRunEntity)
+
+    @Query("SELECT * FROM workflow_runs ORDER BY startedAt DESC")
+    fun getAllRuns(): Flow<List<WorkflowRunEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertNodeRuns(nodeRuns: List<WorkflowNodeRunEntity>)
+
+    @Update
+    suspend fun updateNodeRun(nodeRun: WorkflowNodeRunEntity)
+
+    @Query("SELECT * FROM workflow_node_runs WHERE runId = :runId")
+    fun getNodeRunsForRun(runId: String): Flow<List<WorkflowNodeRunEntity>>
+
+    @Query("SELECT * FROM workflow_node_runs WHERE runId = :runId")
+    suspend fun getNodeRunsForRunOnce(runId: String): List<WorkflowNodeRunEntity>
+}
+
+@Dao
+interface SimulationDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSimulation(simulation: SimulationRunEntity)
+
+    @Query("SELECT * FROM simulations ORDER BY createdAt DESC")
+    fun getAllSimulations(): Flow<List<SimulationRunEntity>>
+
+    @Query("DELETE FROM simulations")
+    suspend fun clearAllSimulations()
+}
+
+@Dao
+interface FederatedDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertRound(round: FederatedRoundEntity)
+
+    @Query("SELECT * FROM federated_rounds ORDER BY roundNumber DESC")
+    fun getAllRounds(): Flow<List<FederatedRoundEntity>>
+
+    @Query("DELETE FROM federated_rounds")
+    suspend fun clearAllRounds()
+}

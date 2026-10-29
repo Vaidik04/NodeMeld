@@ -189,7 +189,12 @@ class CoordinatorEngine(
             return
         }
 
-        if (envelope.sessionId != activeSessionId) {
+        // Allow HELLO messages through even if the worker used a placeholder session ID,
+        // since the session ID is assigned by the coordinator and the worker learns it
+        // from the first TASK_OFFER it receives. All other message types must match.
+        val isHelloWithPendingSession = envelope.type == MessageType.HELLO &&
+            (envelope.sessionId == "PENDING_SESSION_HANDSHAKE" || envelope.sessionId != activeSessionId)
+        if (!isHelloWithPendingSession && envelope.sessionId != activeSessionId) {
             SafeLogger.w("CoordinatorEngine", "session_mismatch (${envelope.sessionId} != $activeSessionId)")
             return
         }
@@ -243,6 +248,10 @@ class CoordinatorEngine(
             MessageType.TASK_RESULT -> {
                 val result = ProtocolCodec.decodePayload<TaskResultPayload>(envelope.payloadJson)
                 handleTaskResult(endpointId, envelope.senderPeerId, result)
+            }
+            MessageType.CANCEL_ACK -> {
+                val ack = ProtocolCodec.decodePayload<org.swarmos.protocol.CancelAckPayload>(envelope.payloadJson)
+                SafeLogger.i("CoordinatorEngine", "cancel_ack_received", "taskId=${ack.taskId.take(8)}")
             }
             else -> {}
         }
@@ -311,11 +320,11 @@ class CoordinatorEngine(
                     val candidates = _connectedPeers.value.values.toList()
 
                     val decision = scheduler.selectWorker(candidates, domainTask, rotationCursor)
-                    if (decision != null) {
+                    if (decision != null && decision.selectedPeer != null && !decision.preferLocal) {
                         rotationCursor = decision.updatedCursor
                         dispatchTaskOffer(domainTask, decision.selectedPeer, decision.rationale)
                     } else if (includeCoordinatorAsWorker) {
-                        // Process locally on coordinator
+                        // Process locally on coordinator (either no eligible peers or cost-aware break-even prefers local)
                         executeTaskLocally(domainTask)
                     }
                 }
@@ -350,6 +359,27 @@ class CoordinatorEngine(
             payloadJson = ProtocolCodec.encodePayload(offer)
         )
         transport.sendBytes(worker.endpointId, ProtocolCodec.serializeEnvelope(envelope))
+
+        // Record attempt
+        val now = System.currentTimeMillis()
+        database.attemptDao().insertAttempt(
+            org.swarmos.data.local.AttemptEntity(
+                attemptId = updatedTask.currentAttemptId ?: UUID.randomUUID().toString(),
+                taskId = updatedTask.taskId,
+                sessionId = activeSessionId ?: "",
+                peerId = worker.peerId,
+                attemptNumber = updatedTask.currentAttempt,
+                state = "OFFERED",
+                offeredAtMs = now,
+                acceptedAtMs = null,
+                startedAtMs = null,
+                completedAtMs = null,
+                leaseDeadlineMs = updatedTask.leaseDeadlineMs,
+                transferBytes = updatedTask.inputSizeBytes,
+                executionDurationMs = 0L,
+                failureCode = null
+            )
+        )
     }
 
     private suspend fun handleTaskAcceptedByWorker(taskId: String, attemptId: String, endpointId: String) {
@@ -450,6 +480,7 @@ class CoordinatorEngine(
                     outputSizeBytes = result.outputSizeBytes,
                     processingDurationMs = result.processingDurationMs,
                     sourcePeerId = peerId,
+                    verificationLevel = org.swarmos.domain.model.VerificationLevel.TRANSFER_VALIDATED.name,
                     acceptedAt = System.currentTimeMillis()
                 )
 
@@ -552,6 +583,7 @@ class CoordinatorEngine(
                         outputSizeBytes = result.outputSizeBytes,
                         processingDurationMs = result.durationMs,
                         sourcePeerId = "LOCAL_COORDINATOR",
+                        verificationLevel = org.swarmos.domain.model.VerificationLevel.SCHEMA_VALIDATED.name,
                         acceptedAt = System.currentTimeMillis()
                     )
                     database.commitAcceptedResult(resultEntity, updatedEntity)
@@ -593,6 +625,43 @@ class CoordinatorEngine(
                 }
                 delay(5000)
             }
+        }
+    }
+
+    /**
+     * Requests cancellation of a specific task. If the task is assigned to a remote worker,
+     * sends a TASK_CANCEL message. Falls through to the state machine regardless.
+     */
+    suspend fun cancelTask(taskId: String) {
+        val taskEntity = database.taskDao().getTaskById(taskId) ?: return
+        val domainTask = taskEntityToDomain(taskEntity)
+
+        // Notify assigned remote worker if task is in-flight
+        if (domainTask.state.isActive && domainTask.assignedPeerId != null) {
+            val worker = _connectedPeers.value[domainTask.assignedPeerId]
+            if (worker != null) {
+                val cancelPayload = org.swarmos.protocol.TaskCancelPayload(
+                    taskId = taskId,
+                    attemptId = domainTask.currentAttemptId ?: "",
+                    reason = ErrorCodes.CANCELED
+                )
+                val envelope = Envelope(
+                    type = MessageType.TASK_CANCEL,
+                    messageId = java.util.UUID.randomUUID().toString(),
+                    sessionId = activeSessionId ?: "",
+                    senderPeerId = localPeerId,
+                    sentAt = System.currentTimeMillis(),
+                    payloadJson = ProtocolCodec.encodePayload(cancelPayload)
+                )
+                transport.sendBytes(worker.endpointId, ProtocolCodec.serializeEnvelope(envelope))
+                logEvent("TASK_CANCEL_SENT", "Cancel sent to ${worker.alias} for ${taskId.take(8)}")
+            }
+        }
+
+        val transition = stateMachine.confirmCancel(domainTask)
+        if (transition is TaskStateMachine.TransitionResult.Success) {
+            database.taskDao().updateTask(domainToTaskEntity(transition.updatedTask))
+            logEvent("TASK_CANCELED", "Task ${taskId.take(8)} canceled")
         }
     }
 

@@ -1,2 +1,0 @@
-org.swarmos.debug.test:style/WhiteBackgroundTheme = 0x7f010001
-org.swarmos.debug.test:style/WhiteBackgroundDialogTheme = 0x7f010000

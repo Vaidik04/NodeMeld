@@ -63,6 +63,34 @@ data class TaskEntity(
     val completedAt: Long?
 )
 
+/**
+ * Per-attempt tracking record. Created each time a task is offered to a worker.
+ * Allows full audit trail of retries, timings, and per-attempt outcomes.
+ */
+@Entity(
+    tableName = "attempts",
+    indices = [
+        Index(value = ["taskId"]),
+        Index(value = ["peerId"])
+    ]
+)
+data class AttemptEntity(
+    @PrimaryKey val attemptId: String,
+    val taskId: String,
+    val sessionId: String,
+    val peerId: String,        // "LOCAL_COORDINATOR" for local execution
+    val attemptNumber: Int,
+    val state: String,         // OFFERED | ACCEPTED | RUNNING | SUCCEEDED | FAILED | CANCELED | EXPIRED
+    val offeredAtMs: Long,
+    val acceptedAtMs: Long?,
+    val startedAtMs: Long?,
+    val completedAtMs: Long?,
+    val leaseDeadlineMs: Long,
+    val transferBytes: Long,
+    val executionDurationMs: Long,
+    val failureCode: String?
+)
+
 @Entity(
     tableName = "results",
     indices = [Index(value = ["taskId"], unique = true)]
@@ -79,6 +107,7 @@ data class ResultEntity(
     val outputSizeBytes: Long,
     val processingDurationMs: Long,
     val sourcePeerId: String,
+    val verificationLevel: String = "TRANSFER_VALIDATED",
     val acceptedAt: Long
 )
 
@@ -112,4 +141,67 @@ data class BenchmarkRunEntity(
     val speedupRatio: Double?,
     val throughputTasksPerSec: Double,
     val conditions: String
+)
+
+@Entity(tableName = "workflow_definitions")
+data class WorkflowDefinitionEntity(
+    @PrimaryKey val workflowId: String,
+    val version: Int,
+    val title: String,
+    val description: String,
+    val serializedJson: String,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "workflow_runs")
+data class WorkflowRunEntity(
+    @PrimaryKey val runId: String,
+    val workflowId: String,
+    val state: String,
+    val startedAt: Long,
+    val completedAt: Long?
+)
+
+@Entity(
+    tableName = "workflow_node_runs",
+    primaryKeys = ["runId", "nodeId"]
+)
+data class WorkflowNodeRunEntity(
+    val runId: String,
+    val nodeId: String,
+    val taskId: String?,
+    val state: String,
+    val outputArtifact: String?,
+    val failureCode: String?,
+    val updatedAt: Long
+)
+
+/**
+ * Isolated Digital Twin simulation persistence.
+ * Note: `isSimulated` is hardcoded true and cannot be unioned with live runs.
+ */
+@Entity(tableName = "simulations")
+data class SimulationRunEntity(
+    @PrimaryKey val runId: String,
+    val seed: Long,
+    val strategyName: String,
+    val workerCount: Int,
+    val taskCount: Int,
+    val makespanVirtualMs: Long,
+    val throughputTasksPerVirtualSec: Double,
+    val retriesCount: Int,
+    val failedTasksCount: Int,
+    val wastedWorkCount: Int,
+    val isSimulated: Boolean = true,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "federated_rounds")
+data class FederatedRoundEntity(
+    @PrimaryKey val roundNumber: Int,
+    val modelVersion: Int,
+    val participatingPeers: Int,
+    val weightsJson: String,
+    val meanLoss: Double,
+    val timestamp: Long = System.currentTimeMillis()
 )
