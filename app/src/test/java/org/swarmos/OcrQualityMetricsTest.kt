@@ -67,3 +67,4 @@ class OcrQualityMetricsTest {
         assertTrue(result.wordErrorRate!! > 0.0)
     }
 }
+

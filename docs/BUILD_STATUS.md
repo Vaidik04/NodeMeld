@@ -34,8 +34,9 @@
 | Startup Temp File Purge & Cleanup | Security | Tested | Startup purge routine in `SwarmApplication.onCreate()` verified in Logcat on device boot |
 | Unit Test Suite Execution | QA | Tested | 64 unit tests across 10 test classes (0 failures, 100% pass) |
 | Debug APK Packaging | Release | Tested | `app/build/outputs/apk/debug/app-debug.apk` built (63.5 MB, includes native ML Kit libraries) |
-| Release APK Packaging | Release | Tested | `app/build/outputs/apk/release/app-release-unsigned.apk` built (56.8 MB, lintVital passed) |
-| Single-Device Android Runtime Verification | Device | Tested | Verified on `Pixel_6` (emulator-5554, API 35): App startup, Room DB, ML Kit OCR, DAG, Simulator, FedAvg |
+| Release APK Packaging | Release | Tested | `app/build/outputs/apk/release/app-release.apk` built & signed (56.8 MB, v2 scheme verified) |
+| Google Play App Bundle (AAB) | Release | Tested | `app/build/outputs/bundle/release/app-release.aab` built & signed (32.0 MB, production ready) |
+| Single-Device Android Runtime Verification | Device | Tested | Verified on `Pixel_6` (emulator-5554, API 35): Both Debug and Release builds launched and verified |
 | Two-Phone Offline Physical Verification | Hardware | Not Tested | Requires two physical Android devices with Wi-Fi/Bluetooth |
 
 ---
@@ -62,14 +63,18 @@
   - Output Artifact: `app/build/outputs/apk/debug/app-debug.apk` (63.5 MB).
 
 - **Assemble Release Command**: `.\gradlew.bat assembleRelease`
-  - Output: `BUILD SUCCESSFUL in 4m 36s (49 actionable tasks: 34 executed, 15 up-to-date)`
+  - Output: `BUILD SUCCESSFUL in 45s (50 actionable tasks: 17 executed, 33 up-to-date)`
   - Quality Gates: `lintVitalAnalyzeRelease`, `lintVitalReportRelease`, `compileReleaseArtProfile` passed.
-  - Output Artifact: `app/build/outputs/apk/release/app-release-unsigned.apk` (56.8 MB).
+  - Signing: Signed with `swarmos-release.jks` using APK Signature Scheme v2 (verified via `apksigner`).
+  - Output Artifact: `app/build/outputs/apk/release/app-release.apk` (56.8 MB).
+
+- **Bundle Release Command**: `.\gradlew.bat bundleRelease`
+  - Output: `BUILD SUCCESSFUL in 14s (48 actionable tasks: 9 executed, 39 up-to-date)`
+  - Output Artifact: `app/build/outputs/bundle/release/app-release.aab` (32.0 MB, production release ready).
 
 - **Device Runtime Verification (Pixel 6 / emulator-5554)**:
-  - `adb install -r app/build/outputs/apk/debug/app-debug.apk`: `Success`
-  - `am start -n org.swarmos.debug/org.swarmos.presentation.MainActivity`: Launched successfully
-  - Startup Logcat: `[SwarmApplication] app_started`, `[SwarmApplication] startup_temp_purged`
+  - Debug Build: `org.swarmos.debug` installed and tested. DAG pipeline executed live, ML Kit OCR completed in 807 ms.
+  - Production Release Build: `org.swarmos` installed from `app-release.apk`, launched into onboarding flow with verified clean startup and temp purge: `[SwarmApplication] app_started`, `[SwarmApplication] startup_temp_purged`.
   - Workflow Library: Pre-execution DAG Review confirmed, 4-stage Document Intelligence Pipeline completed in 807 ms (`[MlKitOcrExecutor] ocr_completed duration=807ms, size=154b`), stored in Room with state `SUCCEEDED`.
   - Digital Twin Lab: Simulated 4 heterogeneous workers executing 20 tasks under `LEAST_IN_FLIGHT` policy; makespan: 2814 ms; stored in Room with `isSimulated=true`.
   - Federated Lab: Synthetic FedAvg round #1 executed across 4 clients; aggregated loss: 0.4102; stored in Room.
