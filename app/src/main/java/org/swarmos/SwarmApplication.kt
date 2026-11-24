@@ -67,6 +67,7 @@ class SwarmApplication : Application() {
     }
 
     val transport by lazy { NearbyConnectionsTransport(this) }
+    val nsdTransport by lazy { org.swarmos.transport.NsdSocketTransport(this) }
 
     val coordinatorEngine by lazy {
         CoordinatorEngine(
