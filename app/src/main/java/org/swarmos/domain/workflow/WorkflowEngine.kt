@@ -36,7 +36,8 @@ object WorkflowNodeKinds {
         TaskTypes.QR_BARCODE,
         TaskTypes.IMAGE_NORMALIZE,
         TaskTypes.TEXT_NORMALIZE,
-        TaskTypes.PATTERN_REDACT
+        TaskTypes.PATTERN_REDACT,
+        TaskTypes.AUDIO_TRANSCRIPTION
     )
 }
 

@@ -28,6 +28,7 @@ class SwarmApplication : Application() {
     val imgNormExecutor by lazy { org.swarmos.executor.ImageNormalizeExecutor(this) }
     val textNormExecutor by lazy { org.swarmos.executor.TextNormalizeExecutor() }
     val redactExecutor by lazy { org.swarmos.executor.PatternRedactExecutor() }
+    val audioExecutor by lazy { org.swarmos.executor.AudioTranscriptionExecutor() }
 
     val executorRegistry by lazy {
         ExecutorRegistry().apply {
@@ -36,6 +37,7 @@ class SwarmApplication : Application() {
             register(imgNormExecutor)
             register(textNormExecutor)
             register(redactExecutor)
+            register(audioExecutor)
         }
     }
 
