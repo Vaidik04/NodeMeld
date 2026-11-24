@@ -1,5 +1,6 @@
 package org.swarmos.presentation.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -20,13 +22,11 @@ import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -34,10 +34,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.swarmos.data.local.TaskEntity
 import org.swarmos.domain.model.TaskState
+import org.swarmos.presentation.components.SwarmBadge
+import org.swarmos.presentation.theme.swarmColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,7 +52,20 @@ fun TaskQueueScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Live Task Queue (${tasks.size})") },
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "Live Task Queue",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        SwarmBadge(
+                            text = "${tasks.size} TASKS",
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -65,7 +81,7 @@ fun TaskQueueScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(20.dp)
+                .padding(horizontal = 20.dp, vertical = 12.dp)
         ) {
             if (tasks.isEmpty()) {
                 Box(
@@ -76,13 +92,20 @@ fun TaskQueueScreen(
                         Icon(
                             imageVector = Icons.Default.HourglassTop,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(48.dp)
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                            modifier = Modifier.size(56.dp)
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(14.dp))
                         Text(
                             text = "No Tasks in Queue",
                             style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Add document images from the Live Swarm Room to dispatch jobs.",
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -90,9 +113,13 @@ fun TaskQueueScreen(
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(tasks) { task ->
-                        ElevatedCard(
+                        Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp)
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surface
+                            ),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
                         ) {
                             Column(modifier = Modifier.padding(14.dp)) {
                                 Row(
@@ -100,14 +127,24 @@ fun TaskQueueScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = "Task: ${task.taskId.take(8)}",
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                                    )
+                                    Column {
+                                        Text(
+                                            text = "Task #${task.taskId.take(8)}",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            fontFamily = FontFamily.Monospace
+                                        )
+                                        Text(
+                                            text = "${task.inputSizeBytes / 1024} KB • SHA: ${task.inputSha256.take(8)}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontFamily = FontFamily.Monospace,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                     TaskStatusBadge(state = task.state)
                                 }
 
-                                Spacer(modifier = Modifier.height(6.dp))
+                                Spacer(modifier = Modifier.height(8.dp))
 
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -116,15 +153,23 @@ fun TaskQueueScreen(
                                 ) {
                                     Column {
                                         Text(
-                                            text = "Worker: ${task.assignedPeerId?.take(12) ?: "Pending"}",
+                                            text = "Worker: ${task.assignedPeerId?.take(14) ?: "Unassigned"}",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                         Text(
-                                            text = "Attempt: ${task.currentAttempt} | Stage: ${task.progressStage ?: "-"}",
+                                            text = "Attempt #${task.currentAttempt} • Stage: ${task.progressStage ?: "READY"}",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
+                                        if (task.processingDurationMs > 0L) {
+                                            Text(
+                                                text = "Duration: ${task.processingDurationMs} ms",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontFamily = FontFamily.Monospace,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
                                     }
 
                                     if (task.state == TaskState.QUEUED.name ||
@@ -151,24 +196,17 @@ fun TaskQueueScreen(
 
 @Composable
 private fun TaskStatusBadge(state: String) {
-    val (bgColor, textColor) = when (state) {
-        TaskState.SUCCEEDED.name -> Pair(Color(0xFF065F46), Color(0xFF34D399))
-        TaskState.RUNNING.name -> Pair(Color(0xFF0C4A6E), Color(0xFF38BDF8))
-        TaskState.QUEUED.name -> Pair(Color(0xFF374151), Color(0xFFE5E7EB))
-        TaskState.FAILED.name -> Pair(Color(0xFF7F1D1D), Color(0xFFF87171))
-        TaskState.CANCELED.name -> Pair(Color(0xFF451A03), Color(0xFFFBBF24))
-        else -> Pair(Color(0xFF1E1B4B), Color(0xFF818CF8))
+    val color = when (state) {
+        TaskState.SUCCEEDED.name -> MaterialTheme.swarmColors.statusSucceeded
+        TaskState.RUNNING.name -> MaterialTheme.swarmColors.statusRunning
+        TaskState.OFFERED.name -> MaterialTheme.swarmColors.statusOffered
+        TaskState.FAILED.name -> MaterialTheme.swarmColors.statusFailed
+        TaskState.CANCELED.name -> MaterialTheme.swarmColors.airgapWarning
+        else -> MaterialTheme.swarmColors.statusQueued
     }
 
-    Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = bgColor
-    ) {
-        Text(
-            text = state,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-            color = textColor
-        )
-    }
+    SwarmBadge(
+        text = state,
+        color = color
+    )
 }
