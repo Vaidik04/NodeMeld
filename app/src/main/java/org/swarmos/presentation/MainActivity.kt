@@ -9,17 +9,26 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -80,6 +89,7 @@ import java.util.UUID
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val app = application as SwarmApplication
 
@@ -190,7 +200,40 @@ fun SwarmAppContent(app: SwarmApplication, preferences: UserPreferences) {
 
     val startDestination = if (preferences.hasCompletedOnboarding) "home" else "onboarding"
 
-    NavHost(navController = navController, startDestination = startDestination) {
+    Surface(
+        modifier = Modifier
+            .fillMaxSize()
+            .safeDrawingPadding(),
+        color = MaterialTheme.colorScheme.background
+    ) {
+        NavHost(
+            navController = navController,
+            startDestination = startDestination,
+            enterTransition = {
+                slideIntoContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Left,
+                    animationSpec = tween(280)
+                ) + fadeIn(animationSpec = tween(280))
+            },
+            exitTransition = {
+                slideOutOfContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Left,
+                    animationSpec = tween(280)
+                ) + fadeOut(animationSpec = tween(280))
+            },
+            popEnterTransition = {
+                slideIntoContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Right,
+                    animationSpec = tween(280)
+                ) + fadeIn(animationSpec = tween(280))
+            },
+            popExitTransition = {
+                slideOutOfContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Right,
+                    animationSpec = tween(280)
+                ) + fadeOut(animationSpec = tween(280))
+            }
+        ) {
         composable("onboarding") {
             OnboardingScreen(
                 currentAlias = preferences.alias,
@@ -529,6 +572,7 @@ fun SwarmAppContent(app: SwarmApplication, preferences: UserPreferences) {
             )
         }
     }
+    }
 
     // Mutual Auth-Digit Confirmation Dialog (Mandatory on both Coordinator and Worker)
     val activeAuthDigit = coordinatorAuthDigit ?: workerAuthDigit
@@ -543,67 +587,85 @@ fun SwarmAppContent(app: SwarmApplication, preferences: UserPreferences) {
                 }
             },
             title = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Icon(
                         imageVector = Icons.Default.Security,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
                     )
-                    Spacer(modifier = Modifier.size(8.dp))
-                    Text("Confirm Pairing Code")
+                    Text(
+                        text = "Mutual Key Verification",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             },
             text = {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Text(
-                        text = "Verify that this exact numeric code matches the code displayed on the other device:",
-                        style = MaterialTheme.typography.bodyMedium
+                        text = "Confirm this cryptographic pairing token matches the exact digits shown on the other physical device:",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Card(
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer
+                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
                         ),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(16.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
                     ) {
                         Text(
                             text = digits,
-                            style = MaterialTheme.typography.headlineMedium.copy(
-                                fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.headlineLarge.copy(
+                                fontWeight = FontWeight.ExtraBold,
                                 fontFamily = FontFamily.Monospace,
-                                letterSpacing = 4.sp
+                                letterSpacing = 6.sp
                             ),
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 28.dp, vertical = 14.dp)
                         )
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = "Never accept if the codes differ.",
+                        text = "UKEY2 Handshake • Never accept if digits differ.",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.error
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             },
             confirmButton = {
-                Button(onClick = {
-                    if (coordinatorAuthDigit != null) {
-                        app.coordinatorEngine.confirmAuthDigits(endpointId, true)
-                    } else {
-                        app.workerEngine.confirmAuthDigits(endpointId, true)
-                    }
-                }) {
-                    Text("Accept & Connect")
+                Button(
+                    onClick = {
+                        if (coordinatorAuthDigit != null) {
+                            app.coordinatorEngine.confirmAuthDigits(endpointId, true)
+                        } else {
+                            app.workerEngine.confirmAuthDigits(endpointId, true)
+                        }
+                    },
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text("Digits Match & Connect")
                 }
             },
             dismissButton = {
-                TextButton(onClick = {
-                    if (coordinatorAuthDigit != null) {
-                        app.coordinatorEngine.confirmAuthDigits(endpointId, false)
-                    } else {
-                        app.workerEngine.confirmAuthDigits(endpointId, false)
+                TextButton(
+                    onClick = {
+                        if (coordinatorAuthDigit != null) {
+                            app.coordinatorEngine.confirmAuthDigits(endpointId, false)
+                        } else {
+                            app.workerEngine.confirmAuthDigits(endpointId, false)
+                        }
                     }
-                }) {
+                ) {
                     Text("Reject", color = MaterialTheme.colorScheme.error)
                 }
             }
