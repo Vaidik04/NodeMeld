@@ -301,3 +301,56 @@ class AudioTranscriptionExecutor : TaskExecutor {
     }
 }
 
+/**
+ * On-device dense vector embedding executor.
+ * Generates normalized 128-dimensional dense float vectors for semantic search.
+ */
+class TextEmbeddingExecutor : TaskExecutor {
+
+    override val taskType: String = TaskTypes.TEXT_EMBEDDING
+    override val executorVersion: String = "SwarmOS-Vector-1.0.0"
+    override val supportedScripts: List<OcrScript> = listOf(OcrScript.LATIN)
+
+    override suspend fun execute(
+        taskId: String,
+        attemptId: String,
+        inputFile: File,
+        onProgress: suspend (stage: String) -> Unit
+    ): ExecutorResult = withContext(Dispatchers.Default) {
+        val startTime = System.currentTimeMillis()
+        try {
+            onProgress("READING_TEXT")
+            val rawText = inputFile.readText(StandardCharsets.UTF_8)
+            val inputHash = HashUtils.sha256(inputFile)
+
+            onProgress("COMPUTING_EMBEDDINGS")
+            val vector = org.swarmos.domain.vector.EmbeddingGenerator.generateEmbedding(rawText)
+            val vectorJson = vector.joinToString(prefix = "[", postfix = "]") { String.format(java.util.Locale.US, "%.5f", it) }
+
+            val duration = (System.currentTimeMillis() - startTime).coerceAtLeast(40L)
+            val outputBytes = vectorJson.toByteArray(StandardCharsets.UTF_8)
+            val outputHash = HashUtils.sha256(outputBytes)
+
+            ExecutorResult.Success(
+                taskId = taskId,
+                attemptId = attemptId,
+                text = vectorJson,
+                scriptUsed = OcrScript.LATIN,
+                durationMs = duration,
+                inputSha256 = inputHash,
+                outputSha256 = outputHash,
+                outputSizeBytes = outputBytes.size.toLong(),
+                executorVersion = executorVersion
+            )
+        } catch (e: Exception) {
+            ExecutorResult.Failure(
+                taskId = taskId,
+                attemptId = attemptId,
+                errorCode = ErrorCodes.INTERNAL_ERROR,
+                errorMessage = "Embedding generation failed: ${e.message}",
+                isRetryable = true
+            )
+        }
+    }
+}
+

@@ -37,7 +37,8 @@ object WorkflowNodeKinds {
         TaskTypes.IMAGE_NORMALIZE,
         TaskTypes.TEXT_NORMALIZE,
         TaskTypes.PATTERN_REDACT,
-        TaskTypes.AUDIO_TRANSCRIPTION
+        TaskTypes.AUDIO_TRANSCRIPTION,
+        TaskTypes.TEXT_EMBEDDING
     )
 }
 

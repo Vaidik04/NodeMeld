@@ -29,6 +29,9 @@ class SwarmApplication : Application() {
     val textNormExecutor by lazy { org.swarmos.executor.TextNormalizeExecutor() }
     val redactExecutor by lazy { org.swarmos.executor.PatternRedactExecutor() }
     val audioExecutor by lazy { org.swarmos.executor.AudioTranscriptionExecutor() }
+    val embeddingExecutor by lazy { org.swarmos.executor.TextEmbeddingExecutor() }
+
+    val vectorSearchEngine by lazy { org.swarmos.domain.vector.VectorSearchEngine() }
 
     val executorRegistry by lazy {
         ExecutorRegistry().apply {
@@ -38,6 +41,7 @@ class SwarmApplication : Application() {
             register(textNormExecutor)
             register(redactExecutor)
             register(audioExecutor)
+            register(embeddingExecutor)
         }
     }
 
