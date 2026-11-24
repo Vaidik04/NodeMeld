@@ -1,5 +1,6 @@
 package org.swarmos.presentation.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,28 +17,32 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.swarmos.data.local.BenchmarkRunEntity
+import org.swarmos.presentation.components.CyberCard
+import org.swarmos.presentation.components.MetricStatCard
+import org.swarmos.presentation.components.SectionHeader
+import org.swarmos.presentation.components.SwarmBadge
+import org.swarmos.presentation.theme.swarmColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,10 +52,25 @@ fun BenchmarkScreen(
     onRunBenchmarkClick: () -> Unit,
     onExportBundleClick: () -> Unit = {}
 ) {
+    val latestRun = benchmarks.firstOrNull()
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Performance & Benchmarks") },
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "Research Benchmarks",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        SwarmBadge(
+                            text = "${benchmarks.size} RUNS",
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -60,7 +80,7 @@ fun BenchmarkScreen(
                     if (benchmarks.isNotEmpty()) {
                         IconButton(onClick = onExportBundleClick) {
                             Icon(
-                                imageVector = Icons.Default.Info,
+                                imageVector = Icons.Default.Share,
                                 contentDescription = "Export Research Bundle"
                             )
                         }
@@ -76,20 +96,14 @@ fun BenchmarkScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(20.dp)
+                .padding(horizontal = 20.dp, vertical = 8.dp)
         ) {
             // Science & Honesty Note
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                )
+            CyberCard(
+                borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
+                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
             ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.Info,
                         contentDescription = null,
@@ -99,13 +113,14 @@ fun BenchmarkScreen(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = "Truthful Benchmarking Contract",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            text = "Empirical Research Standards",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "Figures represent real execution runs. Wireless pairing and payload transfer introduce setup overhead; small batches may be faster on a single device. Battery energy is marked 'not measured' as mobile OS APIs cannot measure power draw accurately.",
+                            text = "Timings reflect real on-device OCR inference. Radio pairing and byte transfer introduce fixed overhead. Battery power is not estimated since Android OS energy APIs lack milliamp precision.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -113,29 +128,53 @@ fun BenchmarkScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Quick Stats Row if any benchmark exists
+            if (latestRun != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    MetricStatCard(
+                        title = "Latest Throughput",
+                        value = "${latestRun.throughputTasksPerSec}",
+                        unit = "tasks/s",
+                        accentColor = MaterialTheme.swarmColors.statusSucceeded,
+                        modifier = Modifier.weight(1f)
+                    )
+                    MetricStatCard(
+                        title = "Latest Speedup",
+                        value = if (latestRun.speedupRatio != null) "${latestRun.speedupRatio}x" else "1.0x",
+                        unit = if (latestRun.speedupRatio != null && latestRun.speedupRatio >= 1.0) "vs single" else "baseline",
+                        accentColor = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Spacer(modifier = Modifier.height(14.dp))
+            }
 
             Button(
                 onClick = onRunBenchmarkClick,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(12.dp)
+                    .height(52.dp),
+                shape = RoundedCornerShape(14.dp)
             ) {
                 Icon(imageVector = Icons.Default.Speed, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Execute Standardized OCR Benchmark",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            Text(
-                text = "Recorded Benchmark Runs (${benchmarks.size})",
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onBackground
+            SectionHeader(
+                title = "Benchmark Run History (${benchmarks.size})",
+                subtitle = "Reproducible multi-phone execution logs"
             )
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -151,13 +190,20 @@ fun BenchmarkScreen(
                         Icon(
                             imageVector = Icons.Default.Speed,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(48.dp)
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                            modifier = Modifier.size(52.dp)
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "No Benchmarks Recorded Yet",
+                            text = "No Benchmarks Recorded",
                             style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Tap Execute to run synthetic on-device OCR timing tests.",
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -168,9 +214,13 @@ fun BenchmarkScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(benchmarks) { item ->
-                        ElevatedCard(
+                        Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp)
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surface
+                            ),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
                                 Row(
@@ -178,18 +228,28 @@ fun BenchmarkScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = "${item.mode} Mode (${item.peerCount} phones)",
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = "${item.mode} Mode",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        SwarmBadge(
+                                            text = "${item.peerCount} PHONES",
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
                                     Text(
                                         text = "${item.durationMs} ms",
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = FontFamily.Monospace,
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                 }
 
-                                Spacer(modifier = Modifier.height(6.dp))
+                                Spacer(modifier = Modifier.height(8.dp))
 
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -201,19 +261,30 @@ fun BenchmarkScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Text(
-                                        text = "Throughput: ${item.throughputTasksPerSec} tasks/sec",
-                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = MaterialTheme.colorScheme.tertiary
+                                        text = "Throughput: ${item.throughputTasksPerSec} t/s",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontFamily = FontFamily.Monospace,
+                                        color = MaterialTheme.swarmColors.statusSucceeded
                                     )
                                 }
 
                                 if (item.speedupRatio != null) {
                                     Spacer(modifier = Modifier.height(6.dp))
-                                    Text(
-                                        text = "Speedup vs Baseline: ${item.speedupRatio}x",
-                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                                        color = if (item.speedupRatio >= 1.0) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error
-                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = "Speedup vs Single Phone: ",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Text(
+                                            text = "${item.speedupRatio}x",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.Bold,
+                                            fontFamily = FontFamily.Monospace,
+                                            color = if (item.speedupRatio >= 1.0) MaterialTheme.swarmColors.statusSucceeded else MaterialTheme.swarmColors.airgapWarning
+                                        )
+                                    }
                                 }
                             }
                         }
