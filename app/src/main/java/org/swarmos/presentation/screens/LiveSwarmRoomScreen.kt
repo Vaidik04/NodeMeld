@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.FormatListNumbered
+import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Warning
@@ -65,6 +66,7 @@ fun LiveSwarmRoomScreen(
     sessionEvents: List<SessionEventEntity>,
     onAddBatchClick: () -> Unit,
     onViewQueueClick: () -> Unit,
+    onViewTopologyClick: () -> Unit = {},
     onStopSessionClick: () -> Unit
 ) {
     var showStopDialog by remember { mutableStateOf(false) }
@@ -84,6 +86,13 @@ fun LiveSwarmRoomScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = onViewTopologyClick) {
+                        Icon(
+                            imageVector = Icons.Default.Hub,
+                            contentDescription = "Topology Graph",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
                     IconButton(onClick = { showStopDialog = true }) {
                         Icon(
                             imageVector = Icons.Default.Stop,
@@ -109,25 +118,34 @@ fun LiveSwarmRoomScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Button(
                     onClick = onAddBatchClick,
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Icon(imageVector = Icons.Default.Add, contentDescription = null)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Add Tasks")
+                    Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Add Tasks", maxLines = 1)
                 }
                 OutlinedButton(
                     onClick = onViewQueueClick,
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Icon(imageVector = Icons.Default.FormatListNumbered, contentDescription = null)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Live Queue")
+                    Icon(imageVector = Icons.Default.FormatListNumbered, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Queue", maxLines = 1)
+                }
+                OutlinedButton(
+                    onClick = onViewTopologyClick,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(imageVector = Icons.Default.Hub, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Topology", maxLines = 1)
                 }
             }
 

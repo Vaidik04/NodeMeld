@@ -73,6 +73,7 @@ import org.swarmos.domain.model.SwarmRole
 import org.swarmos.domain.model.TaskState
 import org.swarmos.presentation.screens.BatchCreationScreen
 import org.swarmos.presentation.screens.BenchmarkScreen
+import org.swarmos.presentation.screens.ClusterTopologyScreen
 import org.swarmos.presentation.screens.CreateSessionScreen
 import org.swarmos.presentation.screens.HomeScreen
 import org.swarmos.presentation.screens.JoinDiscoverScreen
@@ -336,6 +337,7 @@ fun SwarmAppContent(app: SwarmApplication, preferences: UserPreferences) {
                 sessionEvents = sessionEvents,
                 onAddBatchClick = { navController.navigate("create_batch") },
                 onViewQueueClick = { navController.navigate("task_queue") },
+                onViewTopologyClick = { navController.navigate("cluster_topology") },
                 onStopSessionClick = {
                     scope.launch {
                         app.coordinatorEngine.stopSession()
@@ -346,6 +348,14 @@ fun SwarmAppContent(app: SwarmApplication, preferences: UserPreferences) {
                         }
                     }
                 }
+            )
+        }
+
+        composable("cluster_topology") {
+            ClusterTopologyScreen(
+                coordinatorAlias = preferences.alias,
+                peers = coordinatorPeers.values.toList(),
+                onBackClick = { navController.popBackStack() }
             )
         }
 
