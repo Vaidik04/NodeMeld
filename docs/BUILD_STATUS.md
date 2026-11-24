@@ -1,6 +1,6 @@
 # SwarmOS Living Build Status
 
-**Last Updated**: 2026-10-30 — Full Implementation & Verified Android Execution  
+**Last Updated**: 2026-11-24 — UI/UX Overhaul & Full Repository Commit Sequence  
 **Build Status Contract**: Every feature is explicitly marked as `implemented`, `tested`, `not tested`, or `blocked`. Features requiring physical hardware are labeled `device-verified`.
 
 ---
@@ -9,6 +9,14 @@
 
 | Feature | Category | Status | Verification Detail |
 |:---|:---|:---|:---|
+| Cyber-Edge Design System & Theme | UI/UX | Tested | Custom electric cyan, cyber indigo, emerald palettes, semantic status tokens, unified typography hierarchy and shape scale (`Theme.kt`, `Color.kt`, `Type.kt`, `Shape.kt`) |
+| Edge-to-Edge & Animated Transitions | UI/UX | Tested | `enableEdgeToEdge()` in `MainActivity`, safeDrawing insets, slide & fade transitions between all 14 screens |
+| Home Dashboard Ergonomics | UI/UX | Tested | Interactive role cards (`Coordinator` vs `Worker`), active session pulsing banner, air-gap status indicator, quick-access badge counter |
+| Mutual UKEY2 Pairing Dialog | Security/UI | Tested | High-contrast monospace cryptographic pairing digits, distinct verification instructions, reject/accept safeguards |
+| Peer Discovery Radar & Worker Room | UI/UX | Tested | Animated radar sweep indicator during coordinator discovery, live peer lease progress gauges, session event stream |
+| Task Queue Visualization | UI/UX | Tested | Color-coded status badges (`QUEUED`, `OFFERED`, `RUNNING`, `SUCCEEDED`, `FAILED`, `CANCELED`), task duration indicators, cancel controls |
+| OCR Results Inspection & Filtering | UI/UX | Tested | Search filtering, expandable document preview, copy-to-clipboard, CSV & TXT share sheets, database purge safeguards |
+| Research Labs & DAG Visualizer | Research/UI | Tested | Sequential pipeline flow cards with directed arrows, prominent `SIMULATED` watermark banner, Model Lab audit cards, FedAvg history |
 | Gradle Kotlin DSL Build & Version Catalog | Tooling | Tested | Gradle 8.9 wrapper; `./gradlew assembleDebug` & `assembleRelease` succeeded |
 | Room Database Schema v3 with Migrations | Persistence | Tested | KSP 2.0.20; `MIGRATION_1_2` (attempts) and `MIGRATION_2_3` (workflows, simulations, federated) verified non-destructive |
 | DataStore Preferences Repository | Persistence | Tested | User settings (alias, limits, cleanup policies, theme) compiled and wired |
@@ -22,12 +30,10 @@
 | Text Normalizer & Pattern Redaction Preview | Task Executor | Tested | Whitespace canonicalization & regex privacy preview verified in DAG pipeline |
 | Result Verification Levels | Security | Implemented | `TRANSFER_VALIDATED`, `SCHEMA_VALIDATED`, `REEXECUTED_MATCH` badges in UI and Room |
 | Typed Workflow DAG Engine & Kahn's Topological Sched | Workflows (P1) | Tested | `WorkflowDagTest` passed (cycle detection, allowlist checks, topological ordering, multi-stage DAG live execution `SUCCEEDED`) |
-| Digital Twin Virtual-Time Simulator | Research (P1) | Tested | `DigitalTwinSimulatorTest` passed; live execution on device recorded 2814 ms makespan with `isSimulated=true` badge |
+| Digital Twin Virtual-Time Simulator | Research (P1) | Tested | `DigitalTwinSimulatorTest` passed; discrete-event simulator recorded makespan with `isSimulated=true` banner |
 | Controlled Failure Injection Engine | Research (P1) | Implemented | Latency delay, packet drop, corrupted SHA-256 hash injection controllable from Settings |
-| Federated Learning Lab (FedAvg) | Research (P2) | Tested | `FederatedLearningTest` passed; Round #1 numerical aggregation executed live on device with mean loss 0.4102 |
+| Federated Learning Lab (FedAvg) | Research (P2) | Tested | `FederatedLearningTest` passed; Round aggregation executed with loss convergence tracking |
 | Google Nearby Connections Transport Wrapper | Transport | Implemented | `Strategy.P2P_CLUSTER`, single-writer serialized event channel (`Channel<TransportEvent>`) |
-| Mutual Auth-Digit Confirmation Flow | Security | Implemented | UKEY2 pairing digits displayed in Jetpack Compose AlertDialog with manual accept/reject |
-| Task Cancellation Protocol Flow | Protocol | Implemented | `TASK_CANCEL` dispatched from coordinator to worker with `CANCEL_ACK` confirmation |
 | Benchmark Engine (Baseline vs Swarm) | Benchmarking | Tested | `BenchmarkCalculatorTest` passed (speedup ratio, throughput tasks/sec, divide-by-zero guards) |
 | Jetpack Compose M3 UI (All 14 Screens) | UI | Tested | Onboarding, Home, Create, Join, Live Swarm, Batch, Queue, Results, Benchmark, Settings, Workflow Library, Digital Twin, Model Lab, Federated Lab |
 | Plaintext & CSV Result Export | Data Export | Tested | `ExportEscapingTest` passed (RFC 4180 multiline, comma, quote escaping; Android Sharesheet) |
