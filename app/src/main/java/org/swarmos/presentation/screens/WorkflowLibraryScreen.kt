@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AccountTree
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.PlayArrow
@@ -69,6 +70,7 @@ fun WorkflowLibraryScreen(
     workflowDefinitions: List<WorkflowDefinitionEntity>,
     workflowRuns: List<WorkflowRunEntity> = emptyList(),
     onBackClick: () -> Unit,
+    onCreateCustomWorkflowClick: () -> Unit = {},
     onExecuteWorkflow: (WorkflowDefinition) -> Unit
 ) {
     var reviewingDefinition by remember { mutableStateOf<WorkflowDefinition?>(null) }
@@ -77,6 +79,17 @@ fun WorkflowLibraryScreen(
         WorkflowTemplates.DOCUMENT_INTELLIGENCE,
         WorkflowTemplates.MEDIA_TRIAGE
     )
+
+    val customWorkflows = remember(workflowDefinitions) {
+        workflowDefinitions.filter {
+            it.workflowId != WorkflowTemplates.DOCUMENT_INTELLIGENCE.workflowId &&
+            it.workflowId != WorkflowTemplates.MEDIA_TRIAGE.workflowId
+        }.mapNotNull { entity ->
+            try {
+                kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.decodeFromString<WorkflowDefinition>(entity.serializedJson)
+            } catch (e: Exception) { null }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -100,6 +113,15 @@ fun WorkflowLibraryScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back"
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onCreateCustomWorkflowClick) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = "Compose Custom DAG",
+                            tint = MaterialTheme.colorScheme.primary
                         )
                     }
                 },
@@ -150,11 +172,21 @@ fun WorkflowLibraryScreen(
             item {
                 SectionHeader(
                     title = "Standard DAG Templates",
-                    subtitle = "Production-ready multi-stage processing pipelines"
+                    subtitle = "Production-ready multi-stage processing pipelines",
+                    action = {
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = onCreateCustomWorkflowClick,
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("New Custom DAG")
+                        }
+                    }
                 )
             }
 
-            items(builtInWorkflows) { def ->
+            items(builtInWorkflows + customWorkflows) { def ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(18.dp),

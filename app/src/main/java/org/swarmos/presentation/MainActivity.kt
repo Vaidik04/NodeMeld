@@ -512,6 +512,7 @@ fun SwarmAppContent(app: SwarmApplication, preferences: UserPreferences) {
                 workflowDefinitions = allWorkflows,
                 workflowRuns = allWorkflowRuns,
                 onBackClick = { navController.popBackStack() },
+                onCreateCustomWorkflowClick = { navController.navigate("workflow_composer") },
                 onExecuteWorkflow = { def ->
                     scope.launch(Dispatchers.IO) {
                         val runId = app.workflowOrchestrator.startWorkflowRun(def)
@@ -521,6 +522,23 @@ fun SwarmAppContent(app: SwarmApplication, preferences: UserPreferences) {
                         val finalRun = app.workflowOrchestrator.executeWorkflowRun(runId, def)
                         launch(Dispatchers.Main) {
                             Toast.makeText(context, "DAG ${def.title}: ${finalRun.state}", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            )
+        }
+
+        composable("workflow_composer") {
+            org.swarmos.presentation.screens.WorkflowComposerScreen(
+                onBackClick = { navController.popBackStack() },
+                onSaveWorkflow = { customDef ->
+                    scope.launch(Dispatchers.IO) {
+                        app.database.workflowDao().insertDefinition(
+                            org.swarmos.domain.workflow.WorkflowTemplates.toEntity(customDef)
+                        )
+                        launch(Dispatchers.Main) {
+                            Toast.makeText(context, "Registered custom pipeline: ${customDef.title}", Toast.LENGTH_SHORT).show()
+                            navController.popBackStack()
                         }
                     }
                 }
