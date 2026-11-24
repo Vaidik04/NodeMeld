@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Speed
@@ -50,7 +51,8 @@ fun BenchmarkScreen(
     benchmarks: List<BenchmarkRunEntity>,
     onBackClick: () -> Unit,
     onRunBenchmarkClick: () -> Unit,
-    onExportBundleClick: () -> Unit = {}
+    onExportBundleClick: () -> Unit = {},
+    onExportLatexClick: () -> Unit = {}
 ) {
     val latestRun = benchmarks.firstOrNull()
 
@@ -78,6 +80,12 @@ fun BenchmarkScreen(
                 },
                 actions = {
                     if (benchmarks.isNotEmpty()) {
+                        IconButton(onClick = onExportLatexClick) {
+                            Icon(
+                                imageVector = Icons.Default.Description,
+                                contentDescription = "Export Research LaTeX Paper"
+                            )
+                        }
                         IconButton(onClick = onExportBundleClick) {
                             Icon(
                                 imageVector = Icons.Default.Share,

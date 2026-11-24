@@ -479,6 +479,14 @@ fun SwarmAppContent(app: SwarmApplication, preferences: UserPreferences) {
                     val bundleJson = ExportUtils.exportBenchmarkBundleJson(allBenchmarks)
                     val intent = ExportUtils.createShareIntent(context, bundleJson, "swarmos_benchmark_bundle.json", "application/json")
                     context.startActivity(android.content.Intent.createChooser(intent, "Share Benchmark Experiment Bundle"))
+                },
+                onExportLatexClick = {
+                    val paperTex = org.swarmos.data.export.ResearchPaperExporter.generateCompleteResearchPaperSection(
+                        benchmarks = allBenchmarks,
+                        simulations = allSimulations
+                    )
+                    val intent = ExportUtils.createShareIntent(context, paperTex, "swarmos_research_paper_evaluation.tex", "text/plain")
+                    context.startActivity(android.content.Intent.createChooser(intent, "Share Scientific Research LaTeX Section"))
                 }
             )
         }
