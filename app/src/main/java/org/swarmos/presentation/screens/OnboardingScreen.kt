@@ -1,5 +1,6 @@
 package org.swarmos.presentation.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,6 +43,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.swarmos.presentation.components.SwarmBadge
 
 @Composable
 fun OnboardingScreen(
@@ -63,11 +66,12 @@ fun OnboardingScreen(
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(16.dp))
+
                 Box(
                     modifier = Modifier
                         .size(80.dp)
-                        .clip(CircleShape)
+                        .clip(RoundedCornerShape(22.dp))
                         .background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
@@ -75,58 +79,76 @@ fun OnboardingScreen(
                         imageVector = Icons.Default.Hub,
                         contentDescription = "SwarmOS Logo",
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(48.dp)
+                        modifier = Modifier.size(44.dp)
                     )
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = "SwarmOS",
-                    style = MaterialTheme.typography.headlineLarge.copy(
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "SwarmOS",
+                        style = MaterialTheme.typography.displayMedium,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp
-                    ),
-                    color = MaterialTheme.colorScheme.onBackground
-                )
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    SwarmBadge(
+                        text = "BEAST MODE",
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+
                 Text(
-                    text = "Cooperative Intelligence on Nearby Phones",
+                    text = "Cooperative Edge-Computing & Distributed AI",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(28.dp))
 
                 FeatureItem(
                     icon = Icons.Default.WifiTethering,
                     title = "100% Offline Air-Gapped",
-                    description = "Shares real on-device ML work across nearby phones over local Wi-Fi and Bluetooth. No internet or cloud servers."
+                    badge = "AIR-GAP",
+                    description = "Executes real on-device ML work cooperatively across nearby phones over local Wi-Fi and Bluetooth with zero WAN cloud dependencies."
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 FeatureItem(
                     icon = Icons.Default.Security,
-                    title = "Mutual Authentication",
-                    description = "Both devices confirm matching pairing digits before any connection. Ephemeral session IDs protect your identity."
+                    title = "Mutual UKEY2 Authentication",
+                    badge = "ENCRYPTED",
+                    description = "Explicit pairing with numeric verification codes and ephemeral session IDs prevents unauthorized connections or task eavesdropping."
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 FeatureItem(
                     icon = Icons.Default.CheckCircle,
-                    title = "Bundled On-Device OCR",
-                    description = "Extracts document text using ML Kit with zero initial downloads. Everything is processed and durably saved locally."
+                    title = "Bundled OCR & Workflow DAGs",
+                    badge = "OFFLINE ML",
+                    description = "Extracts document text using bundled ML Kit Latin + Devanagari models with zero post-install model downloads."
                 )
 
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(24.dp))
 
                 OutlinedTextField(
                     value = aliasInput,
                     onValueChange = { if (it.length <= 24) aliasInput = it },
-                    label = { Text("Your Device Swarm Name") },
+                    label = { Text("Device Cluster Alias") },
+                    supportingText = {
+                        Text(
+                            text = "${aliasInput.length}/24 characters • Visible to nearby peers during discovery",
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(14.dp)
                 )
             }
 
@@ -142,12 +164,13 @@ fun OnboardingScreen(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp),
-                    shape = RoundedCornerShape(12.dp)
+                        .height(54.dp),
+                    shape = RoundedCornerShape(14.dp)
                 ) {
                     Text(
-                        text = "Get Started",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+                        text = "Enter SwarmOS Workbench",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
                     )
                     Spacer(modifier = Modifier.size(8.dp))
                     Icon(imageVector = Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
@@ -161,14 +184,16 @@ fun OnboardingScreen(
 private fun FeatureItem(
     icon: ImageVector,
     title: String,
+    badge: String,
     description: String
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            containerColor = MaterialTheme.colorScheme.surface
         ),
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
     ) {
         Row(
             modifier = Modifier
@@ -178,9 +203,9 @@ private fun FeatureItem(
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
+                    .size(46.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -190,18 +215,30 @@ private fun FeatureItem(
                     modifier = Modifier.size(24.dp)
                 )
             }
-            Spacer(modifier = Modifier.size(16.dp))
+            Spacer(modifier = Modifier.size(14.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    SwarmBadge(
+                        text = badge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    lineHeight = 16.sp
                 )
             }
         }
