@@ -1,5 +1,6 @@
 package org.swarmos.presentation.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,7 +21,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Science
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -30,12 +31,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -43,16 +43,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import org.swarmos.data.local.SimulationRunEntity
 import org.swarmos.domain.model.SimulationRun
 import org.swarmos.domain.scheduler.SchedulerStrategy
-import org.swarmos.domain.simulator.DigitalTwinSimulator
 import org.swarmos.domain.simulator.SimulationParameters
+import org.swarmos.presentation.components.MetricStatCard
+import org.swarmos.presentation.components.SectionHeader
+import org.swarmos.presentation.components.SimulatedResearchBanner
+import org.swarmos.presentation.components.SwarmBadge
+import org.swarmos.presentation.theme.swarmColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,7 +72,20 @@ fun DigitalTwinScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Digital Twin Research Lab") },
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "Digital Twin Simulator",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        SwarmBadge(
+                            text = "SIMULATED",
+                            color = MaterialTheme.swarmColors.statusSimulated
+                        )
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
@@ -78,7 +93,10 @@ fun DigitalTwinScreen(
                             contentDescription = "Back"
                         )
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                )
             )
         }
     ) { innerPadding ->
@@ -86,40 +104,41 @@ fun DigitalTwinScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(16.dp),
+                .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Prominent Persistent SIMULATED Banner
             item {
-                Surface(
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                SimulatedResearchBanner()
+            }
+
+            // Latest Run Metrics (if executed)
+            if (latestRun != null) {
+                val run = latestRun!!
+                item {
+                    SectionHeader(
+                        title = "Virtual Execution Result",
+                        subtitle = "Deterministic discrete-event simulation model"
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
                     Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Warning,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(32.dp)
+                        MetricStatCard(
+                            title = "Simulated Makespan",
+                            value = "${run.makespanVirtualMs}",
+                            unit = "ms",
+                            accentColor = MaterialTheme.swarmColors.statusSimulated,
+                            modifier = Modifier.weight(1f)
                         )
-                        Spacer(modifier = Modifier.size(12.dp))
-                        Column {
-                            Text(
-                                text = "SIMULATED DIGITAL TWIN ENVIRONMENT",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onErrorContainer
-                            )
-                            Text(
-                                text = "Virtual-time discrete event simulation. Results are never combined with real physical device benchmarks.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer
-                            )
-                        }
+                        MetricStatCard(
+                            title = "Virtual Throughput",
+                            value = "${run.throughputTasksPerVirtualSec}",
+                            unit = "tasks/s",
+                            accentColor = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                 }
             }
@@ -128,61 +147,58 @@ fun DigitalTwinScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surface
                     ),
-                    elevation = CardDefaults.cardElevation(2.dp)
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "Simulation Parameters",
+                            text = "Virtual Experiment Parameters",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(14.dp))
 
                         // Worker Count
-                        Text(
-                            text = "Simulated Heterogeneous Workers: $workerCount",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        Slider(
-                            value = workerCount.toFloat(),
-                            onValueChange = { workerCount = it.toInt() },
-                            valueRange = 2f..16f,
-                            steps = 13
-                        )
-
-                        // Task Count
-                        Text(
-                            text = "Batch Task Count: $taskCount tasks",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        Slider(
-                            value = taskCount.toFloat(),
-                            onValueChange = { taskCount = it.toInt() },
-                            valueRange = 5f..50f,
-                            steps = 8
-                        )
-
-                        // Seed Selector
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Deterministic Seed: $seed", style = MaterialTheme.typography.bodyMedium)
-                            Button(onClick = { seed = (1..999).random().toLong() }) {
-                                Text("New Seed")
-                            }
+                            Text("Simulated Worker Nodes", style = MaterialTheme.typography.bodySmall)
+                            SwarmBadge(text = "$workerCount PHONES", color = MaterialTheme.colorScheme.primary)
                         }
-
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            text = "Scheduler Policy:",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold
+                        Slider(
+                            value = workerCount.toFloat(),
+                            onValueChange = { workerCount = it.toInt() },
+                            valueRange = 1f..8f,
+                            steps = 6
                         )
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        // Task Count
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Virtual Workload Tasks", style = MaterialTheme.typography.bodySmall)
+                            SwarmBadge(text = "$taskCount TASKS", color = MaterialTheme.colorScheme.secondary)
+                        }
+                        Slider(
+                            value = taskCount.toFloat(),
+                            onValueChange = { taskCount = it.toInt() },
+                            valueRange = 5f..100f,
+                            steps = 18
+                        )
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        Text("Scheduler Strategy", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Spacer(modifier = Modifier.height(6.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -195,16 +211,12 @@ fun DigitalTwinScreen(
                             FilterChip(
                                 selected = selectedStrategy == SchedulerStrategy.LEAST_IN_FLIGHT,
                                 onClick = { selectedStrategy = SchedulerStrategy.LEAST_IN_FLIGHT },
-                                label = { Text("Least In-Flight") }
-                            )
-                            FilterChip(
-                                selected = selectedStrategy == SchedulerStrategy.COST_AWARE,
-                                onClick = { selectedStrategy = SchedulerStrategy.COST_AWARE },
-                                label = { Text("Cost-Aware") }
+                                label = { Text("Least In Flight") }
                             )
                         }
 
                         Spacer(modifier = Modifier.height(16.dp))
+
                         Button(
                             onClick = {
                                 val params = SimulationParameters(
@@ -215,146 +227,69 @@ fun DigitalTwinScreen(
                                 )
                                 latestRun = onRunSimulation(params)
                             },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(50.dp),
+                            shape = RoundedCornerShape(12.dp)
                         ) {
                             Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null)
-                            Spacer(modifier = Modifier.size(8.dp))
-                            Text("Run Deterministic Simulation")
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Execute Digital Twin Run")
                         }
                     }
                 }
             }
 
-            // Latest Run Output Card
-            if (latestRun != null) {
-                val r = latestRun!!
-                item {
-                    Card(
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = "SIMULATED TRACE OUTCOME",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                                Text(
-                                    text = "Seed: ${r.seed}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column {
-                                    Text("Virtual Makespan", style = MaterialTheme.typography.labelSmall)
-                                    Text(
-                                        text = "${r.makespanVirtualMs} ms",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        fontWeight = FontWeight.Bold,
-                                        fontFamily = FontFamily.Monospace
-                                    )
-                                }
-                                Column {
-                                    Text("Throughput", style = MaterialTheme.typography.labelSmall)
-                                    Text(
-                                        text = "${r.throughputTasksPerVirtualSec} t/s",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        fontWeight = FontWeight.Bold,
-                                        fontFamily = FontFamily.Monospace
-                                    )
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = "Policy: ${r.strategyName} | Workers: ${r.workerCount} | Tasks: ${r.taskCount}",
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                            Text(
-                                text = "Retries: ${r.retriesCount} | Permanent Failures: ${r.failedTasksCount} | Wasted In-Flight: ${r.wastedWorkCount}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Historical Runs
+            // Past Simulation Runs
             if (simulationHistory.isNotEmpty()) {
                 item {
-                    Text(
-                        text = "Recorded Simulation Experiments",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                    SectionHeader(
+                        title = "Simulation Logs (${simulationHistory.size})",
+                        subtitle = "Persisted virtual cluster runs"
                     )
                 }
 
-                items(simulationHistory) { hist ->
+                items(simulationHistory) { sim ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant
-                        )
+                            containerColor = MaterialTheme.colorScheme.surface
+                        ),
+                        border = BorderStroke(1.dp, MaterialTheme.swarmColors.statusSimulated.copy(alpha = 0.3f))
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Surface(
-                                        color = MaterialTheme.colorScheme.error,
-                                        shape = RoundedCornerShape(4.dp)
-                                    ) {
-                                        Text(
-                                            text = "SIMULATED",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = Color.White,
-                                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.size(6.dp))
                                     Text(
-                                        text = hist.strategyName,
-                                        fontWeight = FontWeight.Bold,
-                                        style = MaterialTheme.typography.bodyMedium
+                                        text = sim.strategyName,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    SwarmBadge(
+                                        text = "${sim.workerCount}W / ${sim.taskCount}T",
+                                        color = MaterialTheme.swarmColors.statusSimulated
                                     )
                                 }
                                 Text(
-                                    text = "${hist.workerCount} workers, ${hist.taskCount} tasks, seed ${hist.seed}",
-                                    style = MaterialTheme.typography.labelSmall
-                                )
-                            }
-                            Column(horizontalAlignment = Alignment.End) {
-                                Text(
-                                    text = "${hist.makespanVirtualMs} ms",
-                                    fontWeight = FontWeight.Bold,
-                                    fontFamily = FontFamily.Monospace,
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                                Text(
-                                    text = "${hist.throughputTasksPerVirtualSec} t/s",
+                                    text = "${sim.makespanVirtualMs} ms (sim)",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.swarmColors.statusSimulated
                                 )
                             }
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Throughput: ${sim.throughputTasksPerVirtualSec} t/s • Retries: ${sim.retriesCount} • Seed: ${sim.seed}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }
@@ -362,4 +297,3 @@ fun DigitalTwinScreen(
         }
     }
 }
-

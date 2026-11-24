@@ -1,5 +1,6 @@
 package org.swarmos.presentation.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,12 +12,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AccountTree
+import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Security
@@ -33,6 +38,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -48,6 +55,10 @@ import org.swarmos.data.local.WorkflowDefinitionEntity
 import org.swarmos.data.local.WorkflowRunEntity
 import org.swarmos.domain.model.WorkflowDefinition
 import org.swarmos.domain.workflow.WorkflowTemplates
+import org.swarmos.presentation.components.CyberCard
+import org.swarmos.presentation.components.SectionHeader
+import org.swarmos.presentation.components.SwarmBadge
+import org.swarmos.presentation.theme.swarmColors
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -70,7 +81,20 @@ fun WorkflowLibraryScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Typed Workflow DAG Library") },
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "Typed Workflow DAGs",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        SwarmBadge(
+                            text = "STRICT SCHEMA",
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
@@ -78,7 +102,10 @@ fun WorkflowLibraryScreen(
                             contentDescription = "Back"
                         )
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                )
             )
         }
     ) { innerPadding ->
@@ -86,19 +113,15 @@ fun WorkflowLibraryScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(16.dp),
+                .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
+                CyberCard(
+                    borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Default.AccountTree,
                             contentDescription = null,
@@ -108,12 +131,14 @@ fun WorkflowLibraryScreen(
                         Spacer(modifier = Modifier.size(12.dp))
                         Column {
                             Text(
-                                text = "Declarative DAG Execution",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                text = "Acyclic Intelligence Pipelines",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
+                            Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "Every workflow is a strictly acyclic, allowlisted DAG. Arbitrary scripts or remote code execution are prohibited.",
+                                text = "Workflows are verified acyclic DAGs composed only of allowlisted on-device task executors. Remote code execution is strictly prohibited.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -123,23 +148,23 @@ fun WorkflowLibraryScreen(
             }
 
             item {
-                Text(
-                    text = "Standard DAG Templates",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
+                SectionHeader(
+                    title = "Standard DAG Templates",
+                    subtitle = "Production-ready multi-stage processing pipelines"
                 )
             }
 
             items(builtInWorkflows) { def ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surface
                     ),
-                    elevation = CardDefaults.cardElevation(2.dp)
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
+                    Column(modifier = Modifier.padding(18.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -150,46 +175,83 @@ fun WorkflowLibraryScreen(
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
-                            Surface(
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text(
-                                    text = "${def.nodes.size} Nodes",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                            }
+                            SwarmBadge(
+                                text = "${def.nodes.size} STAGES",
+                                color = MaterialTheme.colorScheme.primary
+                            )
                         }
 
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = def.description,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            text = "Pipeline Nodes:",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        for ((index, node) in def.nodes.withIndex()) {
-                            Text(
-                                text = "  ${index + 1}. ${node.title} (${node.taskType})",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontFamily = FontFamily.Monospace,
-                                color = MaterialTheme.colorScheme.secondary
-                            )
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        // Visual Node Pipeline Flow
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+                                .padding(12.dp)
+                        ) {
+                            def.nodes.forEachIndexed { index, node ->
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(24.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.primaryContainer),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = "${index + 1}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = node.title,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Text(
+                                            text = node.taskType,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontFamily = FontFamily.Monospace,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
+                                if (index < def.nodes.size - 1) {
+                                    Icon(
+                                        imageVector = Icons.Default.ArrowDownward,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.outline,
+                                        modifier = Modifier
+                                            .padding(start = 6.dp, top = 2.dp, bottom = 2.dp)
+                                            .size(14.dp)
+                                    )
+                                }
+                            }
                         }
 
                         Spacer(modifier = Modifier.height(16.dp))
                         Button(
                             onClick = { reviewingDefinition = def },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp),
+                            shape = RoundedCornerShape(12.dp)
                         ) {
                             Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null)
                             Spacer(modifier = Modifier.size(8.dp))
@@ -202,11 +264,9 @@ fun WorkflowLibraryScreen(
             if (workflowRuns.isNotEmpty()) {
                 item {
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Pipeline Execution History (${workflowRuns.size})",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
+                    SectionHeader(
+                        title = "Pipeline Execution History (${workflowRuns.size})",
+                        subtitle = "Recorded DAG runs with node completion state"
                     )
                 }
 
@@ -218,11 +278,13 @@ fun WorkflowLibraryScreen(
 
                     Card(
                         modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant
-                        )
+                            containerColor = MaterialTheme.colorScheme.surface
+                        ),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
                     ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
+                        Column(modifier = Modifier.padding(14.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -233,33 +295,22 @@ fun WorkflowLibraryScreen(
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold
                                 )
-                                Surface(
+                                SwarmBadge(
+                                    text = run.state,
                                     color = when {
-                                        isRunning -> MaterialTheme.colorScheme.primaryContainer
-                                        isSuccess -> MaterialTheme.colorScheme.secondaryContainer
-                                        else -> MaterialTheme.colorScheme.errorContainer
-                                    },
-                                    shape = RoundedCornerShape(6.dp)
-                                ) {
-                                    Text(
-                                        text = run.state,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                        color = when {
-                                            isRunning -> MaterialTheme.colorScheme.onPrimaryContainer
-                                            isSuccess -> MaterialTheme.colorScheme.onSecondaryContainer
-                                            else -> MaterialTheme.colorScheme.onErrorContainer
-                                        }
-                                    )
-                                }
+                                        isRunning -> MaterialTheme.swarmColors.statusRunning
+                                        isSuccess -> MaterialTheme.swarmColors.statusSucceeded
+                                        else -> MaterialTheme.swarmColors.statusFailed
+                                    }
+                                )
                             }
 
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "Run ID: ${run.runId.take(8)}... | Started: $startTimeStr" +
-                                    if (run.completedAt != null) " | Duration: ${run.completedAt - run.startedAt} ms" else "",
-                                style = MaterialTheme.typography.bodySmall,
+                                text = "Run ID: ${run.runId.take(8)} • Started: $startTimeStr" +
+                                        if (run.completedAt != null) " (${run.completedAt - run.startedAt} ms)" else "",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontFamily = FontFamily.Monospace,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -269,62 +320,54 @@ fun WorkflowLibraryScreen(
         }
     }
 
-    // Pre-Execution Review Dialog
     if (reviewingDefinition != null) {
         val def = reviewingDefinition!!
         AlertDialog(
             onDismissRequest = { reviewingDefinition = null },
+            icon = {
+                Icon(
+                    imageVector = Icons.Default.AccountTree,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            },
             title = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.Security,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.size(8.dp))
-                    Text("Pre-Execution DAG Review")
-                }
+                Text(
+                    text = "Confirm DAG Execution",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
             },
             text = {
                 Column {
                     Text(
-                        text = "Review all data transfer boundaries and node requirements before dispatching to the swarm:",
-                        style = MaterialTheme.typography.bodySmall
+                        text = "Pipeline: ${def.title}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = def.description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(12.dp))
-
-                    Card(
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text("Pipeline: ${def.title}", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                            Text("Acyclicity Check: Passed (0 cycles)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                            Text("Allowlist Check: All ${def.nodes.size} nodes verified", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                            Text("Transfer Policy: User-Approved Local/P2P Only", style = MaterialTheme.typography.bodySmall)
-                            Text("Cloud Inference: 0% (Strictly Offline)", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = "Execution will run compatible nodes across connected peers and coordinate result aggregation.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = "The orchestrator will validate stage schemas, execute nodes in topological order, and persist results to the database.",
+                        style = MaterialTheme.typography.bodySmall
                     )
                 }
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        val d = reviewingDefinition!!
+                        val toExecute = def
                         reviewingDefinition = null
-                        onExecuteWorkflow(d)
-                    }
+                        onExecuteWorkflow(toExecute)
+                    },
+                    shape = RoundedCornerShape(10.dp)
                 ) {
-                    Text("Confirm & Launch")
+                    Text("Execute DAG")
                 }
             },
             dismissButton = {
@@ -335,4 +378,3 @@ fun WorkflowLibraryScreen(
         )
     }
 }
-

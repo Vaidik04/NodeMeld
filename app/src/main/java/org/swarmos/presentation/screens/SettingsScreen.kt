@@ -1,5 +1,6 @@
 package org.swarmos.presentation.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,11 +10,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.AlertDialog
@@ -41,9 +44,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.swarmos.data.local.UserPreferences
+import org.swarmos.presentation.components.CyberCard
+import org.swarmos.presentation.components.SectionHeader
+import org.swarmos.presentation.components.SwarmBadge
+import org.swarmos.presentation.theme.swarmColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,7 +74,20 @@ fun SettingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Settings & Privacy") },
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "Settings & Research",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        SwarmBadge(
+                            text = "LOCAL CONFIG",
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -82,45 +103,47 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(20.dp)
+                .padding(horizontal = 20.dp, vertical = 8.dp)
                 .verticalScroll(scrollState)
         ) {
-            Text(
-                text = "Device Swarm Identity",
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onBackground
+            SectionHeader(
+                title = "Device Cluster Identity",
+                subtitle = "Local alias broadcasted during Nearby Connections discovery"
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             OutlinedTextField(
                 value = aliasText,
                 onValueChange = {
-                    aliasText = it
-                    if (it.isNotBlank()) onAliasChanged(it.trim())
+                    if (it.length <= 24) {
+                        aliasText = it
+                        if (it.isNotBlank()) onAliasChanged(it.trim())
+                    }
                 },
-                label = { Text("Device Alias") },
+                label = { Text("Device Cluster Alias") },
+                supportingText = { Text("${aliasText.length}/24 characters") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(14.dp)
             )
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            Text(
-                text = "Worker Limits & Behavior",
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onBackground
+            SectionHeader(
+                title = "Worker Limits & Scheduling",
+                subtitle = "Concurrency limits and local storage behavior"
             )
 
             Spacer(modifier = Modifier.height(10.dp))
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                )
+                    containerColor = MaterialTheme.colorScheme.surface
+                ),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -130,15 +153,18 @@ fun SettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Worker Mode Opt-In",
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+                                text = "Worker Mode Participation",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
                             )
+                            Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "Allow coordinator devices to discover and send OCR jobs to this phone.",
+                                text = "Allow coordinator phones to send OCR jobs to this device.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                        Spacer(modifier = Modifier.width(12.dp))
                         Switch(
                             checked = preferences.workerOptIn,
                             onCheckedChange = onWorkerOptInChanged
@@ -147,10 +173,21 @@ fun SettingsScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    Text(
-                        text = "Max Concurrent In-Flight Tasks: ${inFlightValue.toInt()}",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Max Concurrent Tasks",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        SwarmBadge(
+                            text = "${inFlightValue.toInt()} TASKS",
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                     Slider(
                         value = inFlightValue,
                         onValueChange = {
@@ -171,14 +208,17 @@ fun SettingsScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Persist Completed OCR Text",
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
                             )
+                            Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "Keep extracted text in local Room database for searching and export.",
+                                text = "Store recognized text in local Room database for search and export.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                        Spacer(modifier = Modifier.width(12.dp))
                         Switch(
                             checked = preferences.keepOcrText,
                             onCheckedChange = onKeepOcrTextChanged
@@ -189,20 +229,20 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            Text(
-                text = "Research Diagnostics & Failure Injection",
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onBackground
+            SectionHeader(
+                title = "Research Diagnostics & Fault Injection",
+                subtitle = "Evaluate protocol durability under artificial transmission failures"
             )
 
             Spacer(modifier = Modifier.height(10.dp))
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                )
+                    containerColor = MaterialTheme.colorScheme.surface
+                ),
+                border = BorderStroke(1.dp, MaterialTheme.swarmColors.airgapWarning.copy(alpha = 0.35f))
             ) {
                 var injectionEnabled by remember { mutableStateOf(org.swarmos.domain.failure.FailureInjector.config.enableInjection) }
                 var corruptHash by remember { mutableStateOf(org.swarmos.domain.failure.FailureInjector.config.injectCorruptHash) }
@@ -213,16 +253,26 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Fault Injection Engine",
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                            Icon(
+                                imageVector = Icons.Default.BugReport,
+                                contentDescription = null,
+                                tint = MaterialTheme.swarmColors.airgapWarning,
+                                modifier = Modifier.size(24.dp)
                             )
-                            Text(
-                                text = "Inject artificial faults to evaluate protocol recovery.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = "Fault Injection Engine",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "Simulate hash corruption and disconnects.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                         Switch(
                             checked = injectionEnabled,
@@ -236,15 +286,16 @@ fun SettingsScreen(
                     }
 
                     if (injectionEnabled) {
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(14.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Corrupt SHA-256 Checksum",
-                                style = MaterialTheme.typography.bodyMedium
+                                text = "Inject Corrupt SHA-256 Hash",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold
                             )
                             Switch(
                                 checked = corruptHash,
@@ -262,20 +313,20 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            Text(
-                text = "Privacy & Verification",
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onBackground
+            SectionHeader(
+                title = "Privacy & Verification",
+                subtitle = "Air-gap guarantees and local storage policies"
             )
 
             Spacer(modifier = Modifier.height(10.dp))
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                )
+                    containerColor = MaterialTheme.colorScheme.surface
+                ),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     TextButton(onClick = { showPrivacyPolicy = true }) {
@@ -283,10 +334,11 @@ fun SettingsScreen(
                         Spacer(modifier = Modifier.size(8.dp))
                         Text("View SwarmOS Offline Privacy Policy")
                     }
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Version: 1.0.0 | Protocol: v1 | Bundled ML Kit: 16.0.1",
+                        text = "Build Version: 1.1.0 • Engine: Bundled ML Kit 16.0.1 • Schema: v3",
                         style = MaterialTheme.typography.labelSmall,
+                        fontFamily = FontFamily.Monospace,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -302,26 +354,35 @@ fun SettingsScreen(
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(12.dp)
+                    .height(52.dp),
+                shape = RoundedCornerShape(14.dp)
             ) {
                 Icon(imageVector = Icons.Default.DeleteForever, contentDescription = null)
                 Spacer(modifier = Modifier.size(8.dp))
-                Text("Erase All Database History & Files")
+                Text("Purge Database Records & Cache", fontWeight = FontWeight.SemiBold)
             }
+
+            Spacer(modifier = Modifier.height(16.dp))
         }
 
         if (showDeleteConfirm) {
             AlertDialog(
                 onDismissRequest = { showDeleteConfirm = false },
                 title = { Text("Erase All SwarmOS Data?") },
-                text = { Text("This will delete all sessions, peers, task records, OCR results, and purge all temporary files. This action is irreversible.") },
+                text = { Text("This will permanently delete all task records, OCR results, benchmarks, DAG runs, and purge all temporary files from device storage. This action cannot be reversed.") },
                 confirmButton = {
-                    TextButton(onClick = {
-                        showDeleteConfirm = false
-                        onClearAllDataClick()
-                    }) {
-                        Text("Erase All", color = MaterialTheme.colorScheme.error)
+                    Button(
+                        onClick = {
+                            showDeleteConfirm = false
+                            onClearAllDataClick()
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError
+                        ),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text("Erase All Data")
                     }
                 },
                 dismissButton = {
@@ -335,13 +396,13 @@ fun SettingsScreen(
         if (showPrivacyPolicy) {
             AlertDialog(
                 onDismissRequest = { showPrivacyPolicy = false },
-                title = { Text("SwarmOS Privacy Summary") },
+                title = { Text("SwarmOS Offline Privacy Policy") },
                 text = {
                     Text(
-                        "1. SwarmOS has NO cloud servers, NO user accounts, and NO analytics or tracking SDKs.\n\n" +
-                        "2. All document transfers occur strictly peer-to-peer over local Wi-Fi Direct and Bluetooth to user-approved nearby phones.\n\n" +
-                        "3. Mutual authentication digits must match and be manually accepted on both screens.\n\n" +
-                        "4. Temporary image files on worker devices are purged immediately upon task completion.\n\n" +
+                        "1. SwarmOS operates 100% offline with NO cloud servers, NO user accounts, and NO analytics or telemetry SDKs.\n\n" +
+                        "2. All document transfers occur strictly peer-to-peer over local encrypted Wi-Fi Direct and Bluetooth to user-approved nearby phones.\n\n" +
+                        "3. Mutual authentication digits must match and be manually accepted on both screens before any connection is opened.\n\n" +
+                        "4. Temporary image files on worker devices are purged immediately upon task execution.\n\n" +
                         "5. You have full local control to search, export, or erase all history."
                     )
                 },

@@ -1,5 +1,6 @@
 package org.swarmos.presentation.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,14 +10,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material3.Card
@@ -26,15 +25,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import org.swarmos.presentation.components.CyberCard
+import org.swarmos.presentation.components.SectionHeader
+import org.swarmos.presentation.components.SwarmBadge
+import org.swarmos.presentation.theme.swarmColors
 
 data class ModelCapabilityStatus(
     val modelName: String,
@@ -61,7 +64,7 @@ fun ModelLabScreen(
             isBundled = true,
             readiness = "READY_OFFLINE",
             licenseNotice = "Apache 2.0 / Google ML Kit Terms",
-            notes = "Bundled into APK. Runs completely offline without Play Services download requirement."
+            notes = "Bundled directly into APK. Runs completely offline without Play Services download requirement."
         ),
         ModelCapabilityStatus(
             modelName = "ML Kit Text Recognition (Devanagari)",
@@ -71,7 +74,7 @@ fun ModelLabScreen(
             isBundled = true,
             readiness = "READY_OFFLINE",
             licenseNotice = "Apache 2.0 / Google ML Kit Terms",
-            notes = "Devanagari script support bundled. Offline ready."
+            notes = "Devanagari script support bundled. Completely offline ready."
         ),
         ModelCapabilityStatus(
             modelName = "On-Device QR / Barcode Scanner",
@@ -91,7 +94,7 @@ fun ModelLabScreen(
             isBundled = true,
             readiness = "READY_OFFLINE",
             licenseNotice = "Android Open Source Project (AOSP)",
-            notes = "Enforces 40MP limit, 2560px edge cap, EXIF rotation correction."
+            notes = "Enforces 40MP limit, 2560px edge cap, and EXIF rotation correction."
         ),
         ModelCapabilityStatus(
             modelName = "Text Normalizer",
@@ -111,7 +114,7 @@ fun ModelLabScreen(
             isBundled = true,
             readiness = "READY_OFFLINE",
             licenseNotice = "Apache 2.0",
-            notes = "Regex preview for emails, phone numbers, IDs. Not certified PII security."
+            notes = "Preview for emails, phone numbers, and IDs. Not certified PII security."
         ),
         ModelCapabilityStatus(
             modelName = "AICore / Gemini Nano",
@@ -119,26 +122,29 @@ fun ModelLabScreen(
             runtime = "Android AICore System Service",
             version = "System Dependent",
             isBundled = false,
-            readiness = "DEVICE_UNSUPPORTED",
-            licenseNotice = "Google Terms of Service",
-            notes = "Requires supported hardware (Pixel 8+, Galaxy S24+) and foreground application status. Background usage restricted by Android OS."
-        ),
-        ModelCapabilityStatus(
-            modelName = "LiteRT-LM Multimodal Embeddings",
-            taskType = "TASK_TYPE_EMBEDDINGS",
-            runtime = "LiteRT v0.18.0",
-            version = "0.18.0 (Experimental)",
-            isBundled = false,
-            readiness = "RESEARCH_EXPERIMENTAL",
-            licenseNotice = "Apache 2.0 (Google AI Edge)",
-            notes = "Optional research module. Requires external model weights import and ABI validation."
+            readiness = "UNAVAILABLE",
+            licenseNotice = "Google On-Device GenAI Terms",
+            notes = "Requires physical Pixel 8+ / supported hardware with AICore service enabled. Not available in air-gapped background services."
         )
     )
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Model & Executor Compatibility Lab") },
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "Model Compatibility Lab",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        SwarmBadge(
+                            text = "AUDIT",
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
@@ -146,7 +152,10 @@ fun ModelLabScreen(
                             contentDescription = "Back"
                         )
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                )
             )
         }
     ) { innerPadding ->
@@ -154,48 +163,55 @@ fun ModelLabScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
+                CyberCard(
+                    borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Default.Memory,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(32.dp)
+                            modifier = Modifier.size(28.dp)
                         )
-                        Spacer(modifier = Modifier.size(12.dp))
+                        Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(
-                                text = "On-Device Runtime & Model Audit",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                text = "On-Device Inference Runtime Audit",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
+                            Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "SwarmOS checks actual runtime readiness and licenses. Unsupported or cloud-dependent models are never falsely advertised as ready.",
-                                style = MaterialTheme.typography.bodySmall
+                                text = "Every enabled model runs locally with disclosed licenses and zero just-in-time cloud downloads.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
                 }
             }
 
-            items(modelList) { m ->
+            item {
+                SectionHeader(
+                    title = "Evaluated Executors & Models",
+                    subtitle = "Readiness state and runtime provenance"
+                )
+            }
+
+            items(modelList) { model ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surface
                     ),
-                    elevation = CardDefaults.cardElevation(2.dp)
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(
@@ -204,51 +220,45 @@ fun ModelLabScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = m.modelName,
-                                style = MaterialTheme.typography.titleMedium,
+                                text = model.modelName,
+                                style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.weight(1f)
                             )
-                            val (badgeBg, badgeFg) = when (m.readiness) {
-                                "READY_OFFLINE" -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-                                "RESEARCH_EXPERIMENTAL" -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
-                                else -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
-                            }
-                            Surface(color = badgeBg, shape = RoundedCornerShape(8.dp)) {
-                                Text(
-                                    text = m.readiness,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = badgeFg,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
+                            SwarmBadge(
+                                text = model.readiness,
+                                color = when (model.readiness) {
+                                    "READY_OFFLINE" -> MaterialTheme.swarmColors.statusSucceeded
+                                    "RESEARCH_EXPERIMENTAL" -> MaterialTheme.swarmColors.statusOffered
+                                    else -> MaterialTheme.swarmColors.statusQueued
+                                }
+                            )
                         }
 
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Runtime: ${m.runtime}",
-                            style = MaterialTheme.typography.bodySmall,
+                            text = "Task Type: ${model.taskType}",
+                            style = MaterialTheme.typography.labelSmall,
                             fontFamily = FontFamily.Monospace,
-                            color = MaterialTheme.colorScheme.secondary
+                            color = MaterialTheme.colorScheme.primary
                         )
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Task Type: ${m.taskType} | Version: ${m.version}",
-                            style = MaterialTheme.typography.labelSmall
-                        )
-
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = m.notes,
+                            text = "Runtime: ${model.runtime}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "License: ${m.licenseNotice}",
+                            text = model.notes,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "License: ${model.licenseNotice}",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.outline
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -256,4 +266,3 @@ fun ModelLabScreen(
         }
     }
 }
-
