@@ -62,7 +62,7 @@
   - Test Classes Executed and Passed:
     1. `WorkflowDagTest` (9 tests: templates, cycles, allowlist, duplicate IDs, broken edges, Kahn's topological sort)
     2. `DigitalTwinSimulatorTest` (4 tests: seed determinism, makespan, throughput, zero failure cases)
-    3. `FederatedLearningTest` (5 tests: weighted FedAvg exact numerical test cases, dimension checks)
+    3. `FederatedLearningTest` (6 tests: weighted FedAvg exact numerical test cases, DP-SGD L2 norm clipping, SecAgg zero-sum masks)
     4. `SchedulerPolicyTest` (10 tests: cost estimation, least in-flight, round-robin cursor, preferLocal threshold)
     5. `ProtocolCorrectnessTest` (11 tests: requeues, lease timeouts, attempt mismatch, idempotent cancel)
     6. `TaskStateMachineTest` (11 tests: 9 transitions, timeout/disconnect requeues, terminal guards)
@@ -76,7 +76,16 @@
     14. `VectorSearchTest` (5 tests: cosine similarity, empty query handling, top-k retrieval, threshold filtering)
     15. `NsdTransportFrameTest` (5 tests: handshake framing, byte payloads, corrupt magic rejection, file chunks)
     16. `ResearchPaperExporterTest` (4 tests: LaTeX character escaping, speedup ratio calculation, simulation tables)
-  - **Total**: **96 unit tests passed, 0 failures (100% pass rate)**.
+    17. `SecureSessionCryptoTest` (4 tests: ECDH P-256 key agreement, 6-digit SAS match, AES-256-GCM AEAD, tamper rejection)
+    18. `EnergyProfilerTest` (2 tests: Watt/Joule power profiling, Energy-Delay Product calculations)
+    19. `ClusterFailoverCrdtTest` (4 tests: HLC causal ordering, CRDT terminal dominance merge, Raft-lite failover election)
+    20. `SpatialAndRouterTest` (1 test: UWB polar-to-Cartesian spatial mapping)
+    21. `SwarmRagTest` (3 tests: hybrid BM25+cosine RRF search, persistent vector store round-trip, peer snippet synthesis)
+    22. `ModelSwarmSeederTest` (1 test: SHA-256 chunked model manifest, corrupt chunk rejection, out-of-order reassembly)
+    23. `KeyframeBlurGateTest` (1 test: Laplacian variance sharpness & motion delta filtering)
+    24. `McpBridgeProtocolTest` (1 test: JSON-RPC 2.0 MCP handshake, token auth, tool listing & dispatch)
+    25. `PerfettoTraceExporterTest` (1 test: Chrome Trace / Perfetto distributed Gantt JSON generation)
+  - **Total**: **120 unit tests passed across 25 suites, 0 failures (100% pass rate)**.
 
 - **Assemble Debug Command**: `.\gradlew.bat assembleDebug`
   - Output: `BUILD SUCCESSFUL in 15s (37 actionable tasks: 4 executed, 33 up-to-date)`
@@ -113,3 +122,12 @@ The codebase evolution is preserved through discrete, descriptive atomic git com
 - `840f1e8`: `feat(transport): add local network NSD socket transport adapter`
 - `d17a4eb`: `feat(research): add scientific LaTeX table and empirical experiment bundle exporter`
 - `3f9c488`: `docs: update build status and verification report for complete edge computing suite`
+- `c49226e`: `feat(security): add ECDH+AES-256-GCM transport encryption and AndroidKeyStore attestation`
+- `faaa587`: `feat(telemetry): wire live thermal/battery guard, energy profiler, consensus, and low-latency Wi-Fi lock`
+- `63ac475`: `feat(mesh): add HLC CRDT cluster state and deterministic Raft-lite coordinator failover`
+- `650725b`: `feat(transport): add UWB spatial ranging manager and adaptive multi-transport router`
+- `9d4dd72`: `feat(ai): add persistent vector store, hybrid BM25+cosine search, and Swarm Federated RAG`
+- `8f75f0f`: `feat(p2p): add content-addressed SHA-256 model chunk seeding and resume protocol`
+- `f2fdbc6`: `feat(federated): add DP-SGD L2 norm clipping, Gaussian noise, and pairwise SecAgg masks`
+- `0053dba`: `feat(platform): add live keyframe blur gate and desktop-to-phone MCP compute bridge`
+- `88cee7d`: `feat(research): add Perfetto / Chrome Trace distributed Gantt timeline exporter`
