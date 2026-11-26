@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.swarmos.domain.model.SwarmRole
 import org.swarmos.security.SafeLogger
+import org.swarmos.security.SecureSessionCrypto
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
@@ -63,6 +64,7 @@ data class NsdFrame(
         const val TYPE_BYTES: Byte = 0x04
         const val TYPE_FILE: Byte = 0x05
         const val TYPE_DISCONNECT: Byte = 0x06
+        const val TYPE_HANDSHAKE_ACK: Byte = 0x07
 
         const val MAX_FRAME_PAYLOAD_SIZE = 32 * 1024 * 1024 // 32MB safety ceiling
     }
@@ -154,8 +156,30 @@ class NsdSocketTransport(
         val endpointId: String,
         val endpointName: String,
         val socket: Socket,
-        val job: Job
+        val job: Job,
+        val crypto: SecureSessionCrypto = SecureSessionCrypto()
     )
+
+    private fun encodeHandshakePayload(alias: String, pubKeyBytes: ByteArray): ByteArray {
+        val aliasBytes = alias.toByteArray(Charsets.UTF_8)
+        val bos = ByteArrayOutputStream()
+        val dos = DataOutputStream(bos)
+        dos.writeShort(pubKeyBytes.size)
+        dos.write(pubKeyBytes)
+        dos.write(aliasBytes)
+        dos.flush()
+        return bos.toByteArray()
+    }
+
+    private fun decodeHandshakePayload(data: ByteArray): Pair<ByteArray, String> {
+        val dis = DataInputStream(ByteArrayInputStream(data))
+        val pubLen = dis.readUnsignedShort()
+        val pubKey = ByteArray(pubLen)
+        dis.readFully(pubKey)
+        val remaining = ByteArray(dis.available())
+        dis.readFully(remaining)
+        return pubKey to remaining.toString(Charsets.UTF_8)
+    }
 
     override suspend fun startAdvertising(localAlias: String, role: SwarmRole): Result<Unit> = withContext(Dispatchers.IO) {
         try {
@@ -330,8 +354,8 @@ class NsdSocketTransport(
             val socket = Socket(InetAddress.getByName(host), port)
             socket.tcpNoDelay = true
 
-            // Send handshake frame
-            val handshakeBytes = localAlias.toByteArray(Charsets.UTF_8)
+            val crypto = SecureSessionCrypto()
+            val handshakeBytes = encodeHandshakePayload(localAlias, crypto.getLocalPublicKeyBytes())
             val handshakeFrame = NsdFrame(NsdFrame.TYPE_HANDSHAKE, 0L, handshakeBytes)
             NsdFrameCodec.writeFrame(handshakeFrame, socket.getOutputStream())
 
@@ -339,7 +363,7 @@ class NsdSocketTransport(
                 handleConnectionStream(socket, endpointId, localAlias, isIncoming = false)
             }
 
-            activeConnections[endpointId] = SocketConnection(endpointId, localAlias, socket, connJob)
+            activeConnections[endpointId] = SocketConnection(endpointId, localAlias, socket, connJob, crypto)
             Result.success(Unit)
         } catch (e: Exception) {
             SafeLogger.e(TAG, "requestConnection failed to $endpointId: ${e.message}")
@@ -411,7 +435,8 @@ class NsdSocketTransport(
 
         try {
             val payloadId = payloadIdGenerator.incrementAndGet()
-            val frame = NsdFrame(NsdFrame.TYPE_BYTES, payloadId, bytes)
+            val wireBytes = if (conn.crypto.isEstablished()) conn.crypto.encrypt(bytes) else bytes
+            val frame = NsdFrame(NsdFrame.TYPE_BYTES, payloadId, wireBytes)
             NsdFrameCodec.writeFrame(frame, conn.socket.getOutputStream())
 
             eventChannel.trySend(
@@ -438,7 +463,8 @@ class NsdSocketTransport(
         try {
             val payloadId = payloadIdGenerator.incrementAndGet()
             val fileBytes = file.readBytes()
-            val frame = NsdFrame(NsdFrame.TYPE_FILE, payloadId, fileBytes)
+            val wireBytes = if (conn.crypto.isEstablished()) conn.crypto.encrypt(fileBytes) else fileBytes
+            val frame = NsdFrame(NsdFrame.TYPE_FILE, payloadId, wireBytes)
             NsdFrameCodec.writeFrame(frame, conn.socket.getOutputStream())
 
             eventChannel.trySend(
@@ -493,13 +519,35 @@ class NsdSocketTransport(
 
                 when (frame.type) {
                     NsdFrame.TYPE_HANDSHAKE -> {
-                        val remoteName = frame.data.toString(Charsets.UTF_8)
-                        val authDigits = String.format("%04d", Math.abs(endpointId.hashCode() % 10000))
+                        val (peerPubKey, remoteName) = decodeHandshakePayload(frame.data)
+                        val conn = activeConnections[endpointId]
+                        val sasDigits = if (conn != null) {
+                            val sas = conn.crypto.establishSession(peerPubKey)
+                            val ackPayload = encodeHandshakePayload(localAlias, conn.crypto.getLocalPublicKeyBytes())
+                            NsdFrameCodec.writeFrame(NsdFrame(NsdFrame.TYPE_HANDSHAKE_ACK, 0L, ackPayload), socket.getOutputStream())
+                            sas
+                        } else {
+                            String.format("%06d", Math.abs(endpointId.hashCode() % 1_000_000))
+                        }
                         eventChannel.trySend(
                             TransportEvent.ConnectionInitiated(
                                 endpointId = endpointId,
                                 endpointName = remoteName,
-                                authDigits = authDigits,
+                                authDigits = sasDigits,
+                                isIncomingConnection = isIncoming
+                            )
+                        )
+                    }
+                    NsdFrame.TYPE_HANDSHAKE_ACK -> {
+                        val (peerPubKey, remoteName) = decodeHandshakePayload(frame.data)
+                        val conn = activeConnections[endpointId]
+                        val sasDigits = conn?.crypto?.establishSession(peerPubKey)
+                            ?: String.format("%06d", Math.abs(endpointId.hashCode() % 1_000_000))
+                        eventChannel.trySend(
+                            TransportEvent.ConnectionInitiated(
+                                endpointId = endpointId,
+                                endpointName = remoteName,
+                                authDigits = sasDigits,
                                 isIncomingConnection = isIncoming
                             )
                         )
@@ -522,19 +570,31 @@ class NsdSocketTransport(
                         break
                     }
                     NsdFrame.TYPE_BYTES -> {
+                        val conn = activeConnections[endpointId]
+                        val plainBytes = if (conn?.crypto?.isEstablished() == true) {
+                            conn.crypto.decrypt(frame.data)
+                        } else {
+                            frame.data
+                        }
                         eventChannel.trySend(
                             TransportEvent.PayloadReceived(
                                 endpointId = endpointId,
                                 payloadId = frame.payloadId,
                                 type = Payload.Type.BYTES,
-                                bytes = frame.data,
+                                bytes = plainBytes,
                                 file = null
                             )
                         )
                     }
                     NsdFrame.TYPE_FILE -> {
+                        val conn = activeConnections[endpointId]
+                        val plainBytes = if (conn?.crypto?.isEstablished() == true) {
+                            conn.crypto.decrypt(frame.data)
+                        } else {
+                            frame.data
+                        }
                         val tempFile = File(context.cacheDir, "nsd_file_${frame.payloadId}.tmp")
-                        FileOutputStream(tempFile).use { it.write(frame.data) }
+                        FileOutputStream(tempFile).use { it.write(plainBytes) }
                         eventChannel.trySend(
                             TransportEvent.PayloadReceived(
                                 endpointId = endpointId,
