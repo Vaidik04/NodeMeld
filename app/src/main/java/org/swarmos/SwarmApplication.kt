@@ -66,8 +66,10 @@ class SwarmApplication : Application() {
         org.swarmos.domain.benchmark.BenchmarkRunner(this, database, ocrExecutor)
     }
 
-    val transport by lazy { NearbyConnectionsTransport(this) }
+    val nearbyTransport by lazy { NearbyConnectionsTransport(this) }
     val nsdTransport by lazy { org.swarmos.transport.NsdSocketTransport(this) }
+    val transport by lazy { org.swarmos.transport.AdaptiveTransportRouter(nearbyTransport, nsdTransport) }
+    val spatialUwbManager by lazy { org.swarmos.transport.SpatialUwbManager(this) }
 
     val coordinatorEngine by lazy {
         CoordinatorEngine(
