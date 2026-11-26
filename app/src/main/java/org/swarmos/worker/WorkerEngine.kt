@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import org.swarmos.domain.model.ConnectionState
 import org.swarmos.domain.model.OcrScript
 import org.swarmos.domain.model.SwarmRole
+import org.swarmos.domain.scheduler.HardwareTelemetryCollector
 import org.swarmos.executor.ExecutorRegistry
 import org.swarmos.executor.ExecutorResult
 import org.swarmos.protocol.CapabilitiesPayload
@@ -77,6 +78,7 @@ class WorkerEngine(
 
     // Track pending task offers awaiting file payloads: taskId -> offer
     private val pendingOffers = mutableMapOf<String, TaskOfferPayload>()
+    private val telemetryCollector = HardwareTelemetryCollector(context)
 
     fun startDiscovery(alias: String) {
         localAlias = alias
@@ -206,13 +208,14 @@ class WorkerEngine(
     }
 
     private suspend fun sendCapabilities(endpointId: String) {
+        val health = telemetryCollector.evaluateCurrentHealth(ProtocolLimits.MAX_IN_FLIGHT_PER_WORKER)
         val caps = CapabilitiesPayload(
             supportedTaskTypes = executorRegistry.getAllSupportedTaskTypes(),
             supportedOcrScripts = listOf(OcrScript.LATIN.name, OcrScript.DEVANAGARI.name),
             maxInputBytes = ProtocolLimits.MAX_INPUT_IMAGE_BYTES,
             maxInputPixels = ProtocolLimits.MAX_INPUT_PIXELS,
-            maxInFlightTasks = ProtocolLimits.MAX_IN_FLIGHT_PER_WORKER,
-            isAvailable = !_isWorkerPaused.value
+            maxInFlightTasks = health.allowedMaxInFlight.coerceAtLeast(1),
+            isAvailable = !_isWorkerPaused.value && !health.shouldPause
         )
         val envelope = Envelope(
             type = MessageType.CAPABILITIES,

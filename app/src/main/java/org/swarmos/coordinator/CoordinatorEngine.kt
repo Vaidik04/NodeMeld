@@ -16,6 +16,7 @@ import org.swarmos.data.local.SessionEntity
 import org.swarmos.data.local.SessionEventEntity
 import org.swarmos.data.local.SwarmDatabase
 import org.swarmos.data.local.TaskEntity
+import org.swarmos.domain.consensus.ConsensusVerificationEngine
 import org.swarmos.domain.model.ConnectionState
 import org.swarmos.domain.model.OcrScript
 import org.swarmos.domain.model.Peer
@@ -23,6 +24,7 @@ import org.swarmos.domain.model.SessionState
 import org.swarmos.domain.model.SwarmRole
 import org.swarmos.domain.model.Task
 import org.swarmos.domain.model.TaskState
+import org.swarmos.domain.scheduler.HardwareTelemetryCollector
 import org.swarmos.domain.scheduler.SchedulerPolicy
 import org.swarmos.domain.statemachine.TaskStateMachine
 import org.swarmos.executor.ExecutorRegistry
@@ -55,6 +57,8 @@ class CoordinatorEngine(
 ) {
     private val stateMachine = TaskStateMachine()
     private val scheduler = SchedulerPolicy()
+    private val telemetryCollector = HardwareTelemetryCollector(context)
+    private val consensusEngine = ConsensusVerificationEngine(consensusRequired = false)
 
     private var activeSessionId: String? = null
     private var localPeerId: String = UUID.randomUUID().toString()
@@ -324,8 +328,11 @@ class CoordinatorEngine(
                         rotationCursor = decision.updatedCursor
                         dispatchTaskOffer(domainTask, decision.selectedPeer, decision.rationale)
                     } else if (includeCoordinatorAsWorker) {
-                        // Process locally on coordinator (either no eligible peers or cost-aware break-even prefers local)
-                        executeTaskLocally(domainTask)
+                        val localHealth = telemetryCollector.evaluateCurrentHealth(1)
+                        if (!localHealth.shouldPause) {
+                            // Process locally on coordinator (either no eligible peers or cost-aware break-even prefers local)
+                            executeTaskLocally(domainTask)
+                        }
                     }
                 }
                 delay(1000)
@@ -458,6 +465,20 @@ class CoordinatorEngine(
                 return
             }
 
+            val consensusOutcome = consensusEngine.submitResult(
+                org.swarmos.domain.consensus.TaskResultSubmission(
+                    taskId = result.taskId,
+                    peerId = peerId,
+                    outputSha256 = result.outputSha256,
+                    outputText = result.text,
+                    durationMs = result.processingDurationMs
+                )
+            )
+            val resolvedVerificationLevel = when (consensusOutcome) {
+                is org.swarmos.domain.consensus.ConsensusOutcome.VerifiedMatch -> consensusOutcome.verificationLevel
+                else -> org.swarmos.domain.model.VerificationLevel.TRANSFER_VALIDATED.name
+            }
+
             val transition = stateMachine.onSucceeded(
                 domainTask,
                 result.attemptId,
@@ -480,7 +501,7 @@ class CoordinatorEngine(
                     outputSizeBytes = result.outputSizeBytes,
                     processingDurationMs = result.processingDurationMs,
                     sourcePeerId = peerId,
-                    verificationLevel = org.swarmos.domain.model.VerificationLevel.TRANSFER_VALIDATED.name,
+                    verificationLevel = resolvedVerificationLevel,
                     acceptedAt = System.currentTimeMillis()
                 )
 
