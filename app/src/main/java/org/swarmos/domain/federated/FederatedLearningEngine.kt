@@ -80,6 +80,49 @@ class FederatedLearningEngine(
         )
     }
 
+    /**
+     * Differential Privacy (DP-SGD): clips L2 norm of client weight delta to [clipNorm]
+     * and adds calibrated zero-mean Gaussian noise proportional to [noiseMultiplier] * [clipNorm].
+     */
+    fun applyDifferentialPrivacy(
+        weights: List<Double>,
+        clipNorm: Double = 1.0,
+        noiseMultiplier: Double = 0.05,
+        seed: Long = System.nanoTime()
+    ): List<Double> {
+        require(weights.size == featureDimension) { "Dimension mismatch" }
+        require(clipNorm > 0.0) { "Clip norm must be positive" }
+        val l2 = kotlin.math.sqrt(weights.sumOf { it * it })
+        val scale = if (l2 > clipNorm) clipNorm / l2 else 1.0
+        val rand = Random(seed)
+        val sigma = noiseMultiplier * clipNorm
+        return weights.map { w ->
+            val clipped = w * scale
+            val noise = if (sigma > 0.0) rand.nextGaussian() * sigma else 0.0
+            clipped + noise
+        }
+    }
+
+    /**
+     * Pairwise Additive Secure Aggregation (SecAgg) masking:
+     * generates zero-sum pairwise masks across [peerIds] so individual client updates
+     * stay hidden while their aggregate sum cancels all masks identically.
+     */
+    fun generateZeroSumSecAggMasks(peerIds: List<String>, seed: Long = 42L): Map<String, List<Double>> {
+        val masks = peerIds.associateWith { DoubleArray(featureDimension) { 0.0 } }
+        for (i in 0 until peerIds.size) {
+            for (j in (i + 1) until peerIds.size) {
+                val pairRand = Random(seed xor peerIds[i].hashCode().toLong() xor (peerIds[j].hashCode().toLong() shl 16))
+                for (d in 0 until featureDimension) {
+                    val r = (pairRand.nextDouble() - 0.5) * 10.0
+                    masks[peerIds[i]]!![d] += r
+                    masks[peerIds[j]]!![d] -= r
+                }
+            }
+        }
+        return masks.mapValues { it.value.toList() }
+    }
+
     fun toEntity(round: FederatedRound): FederatedRoundEntity {
         return FederatedRoundEntity(
             roundNumber = round.roundNumber,

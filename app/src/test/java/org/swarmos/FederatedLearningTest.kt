@@ -93,5 +93,18 @@ class FederatedLearningTest {
         assertEquals(4, update.weights.size)
         assertTrue(update.localLoss > 0.0)
     }
+
+    @Test
+    fun `DP-SGD clips L2 norm and SecAgg pairwise masks sum to zero`() {
+        val largeWeights = listOf(10.0, 0.0, 0.0, 0.0)
+        val clipped = engine.applyDifferentialPrivacy(largeWeights, clipNorm = 2.0, noiseMultiplier = 0.0)
+        assertEquals(2.0, clipped[0], 0.0001)
+
+        val masks = engine.generateZeroSumSecAggMasks(listOf("p1", "p2", "p3"), seed = 123L)
+        for (d in 0 until 4) {
+            val sumDim = masks.values.sumOf { it[d] }
+            assertEquals(0.0, sumDim, 1e-9)
+        }
+    }
 }
 
