@@ -4,11 +4,11 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-// Primary Brand Colors (Primary Brand Palette)
-val BrandCyan = Color(0xFF38BDF8)
-val DarkCyan = Color(0xFF0284C7)
-val DeepCyan = Color(0xFF0C4A6E)
-val LightCyan = Color(0xFFBAE6FD)
+// Primary Brand Colors (NodeMeld Palette)
+val BrandCyan = Color(0xFF4FD6C5)
+val DarkCyan = Color(0xFF0D9488)
+val DeepCyan = Color(0xFF134E4A)
+val LightCyan = Color(0xFFCCFBF1)
 
 val BrandIndigo = Color(0xFF818CF8)
 val DarkIndigo = Color(0xFF4F46E5)
@@ -36,13 +36,13 @@ val DeepViolet = Color(0xFF4C1D95)
 val LightViolet = Color(0xFFEDE9FE)
 
 // Dark Theme Surfaces
-val SlateBackgroundDark = Color(0xFF0B0F19)
-val SlateSurfaceDark = Color(0xFF111827)
-val SlateSurfaceVariantDark = Color(0xFF1F2937)
-val SlateBorderDark = Color(0xFF374151)
+val SlateBackgroundDark = Color(0xFF101A24)
+val SlateSurfaceDark = Color(0xFF16222F)
+val SlateSurfaceVariantDark = Color(0xFF1E2D3D)
+val SlateBorderDark = Color(0xFF2B3E50)
 val SlateTextPrimaryDark = Color(0xFFF9FAFB)
-val SlateTextSecondaryDark = Color(0xFF9CA3AF)
-val SlateTextMutedDark = Color(0xFF6B7280)
+val SlateTextSecondaryDark = Color(0xFFB9C6D0)
+val SlateTextMutedDark = Color(0xFF7C8D9B)
 
 // Light Theme Surfaces
 val SlateBackgroundLight = Color(0xFFF8FAFC)
