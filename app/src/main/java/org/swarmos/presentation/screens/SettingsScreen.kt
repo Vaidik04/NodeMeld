@@ -48,7 +48,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.swarmos.data.local.UserPreferences
-import org.swarmos.presentation.components.CyberCard
+import org.swarmos.presentation.components.SwarmCard
 import org.swarmos.presentation.components.SectionHeader
 import org.swarmos.presentation.components.SwarmBadge
 import org.swarmos.presentation.theme.swarmColors
@@ -62,6 +62,7 @@ fun SettingsScreen(
     onWorkerOptInChanged: (Boolean) -> Unit,
     onMaxInFlightChanged: (Int) -> Unit,
     onKeepOcrTextChanged: (Boolean) -> Unit,
+    onTransportModeChanged: (String) -> Unit = {},
     onClearAllDataClick: () -> Unit
 ) {
     var aliasText by remember(preferences.alias) { mutableStateOf(preferences.alias) }
@@ -223,6 +224,31 @@ fun SettingsScreen(
                             checked = preferences.keepOcrText,
                             onCheckedChange = onKeepOcrTextChanged
                         )
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Text(
+                        text = "Peer Transport Mode",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(
+                            "NEARBY_CLUSTER" to "Nearby P2P",
+                            "NSD_LOCAL_WIFI" to "Local Wi-Fi",
+                            "HYBRID_AUTO" to "Hybrid"
+                        ).forEach { (modeKey, label) ->
+                            androidx.compose.material3.FilterChip(
+                                selected = preferences.transportMode == modeKey,
+                                onClick = { onTransportModeChanged(modeKey) },
+                                label = { Text(label) }
+                            )
+                        }
                     }
                 }
             }

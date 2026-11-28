@@ -25,7 +25,8 @@ data class UserPreferences(
     val keepOcrText: Boolean,
     val includeCoordinatorAsWorker: Boolean,
     val hasCompletedOnboarding: Boolean,
-    val isDarkMode: Boolean? // null means follow system
+    val isDarkMode: Boolean?, // null means follow system
+    val transportMode: String = "NEARBY_CLUSTER"
 )
 
 class PreferencesRepository(private val context: Context) {
@@ -40,6 +41,7 @@ class PreferencesRepository(private val context: Context) {
         val INCLUDE_COORDINATOR = booleanPreferencesKey("include_coordinator")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val DARK_MODE = stringPreferencesKey("dark_mode") // "system", "dark", "light"
+        val TRANSPORT_MODE = stringPreferencesKey("transport_mode")
     }
 
     val preferencesFlow: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
@@ -60,7 +62,8 @@ class PreferencesRepository(private val context: Context) {
             keepOcrText = prefs[Keys.KEEP_OCR_TEXT] ?: true,
             includeCoordinatorAsWorker = prefs[Keys.INCLUDE_COORDINATOR] ?: true,
             hasCompletedOnboarding = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
-            isDarkMode = isDark
+            isDarkMode = isDark,
+            transportMode = prefs[Keys.TRANSPORT_MODE] ?: "NEARBY_CLUSTER"
         )
     }
 
@@ -94,5 +97,9 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setDarkMode(mode: String) { // "system", "dark", "light"
         context.dataStore.edit { it[Keys.DARK_MODE] = mode }
+    }
+
+    suspend fun setTransportMode(mode: String) {
+        context.dataStore.edit { it[Keys.TRANSPORT_MODE] = mode }
     }
 }

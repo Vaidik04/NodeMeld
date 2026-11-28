@@ -57,7 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.swarmos.domain.model.Peer
-import org.swarmos.presentation.components.CyberCard
+import org.swarmos.presentation.components.SwarmCard
 import org.swarmos.presentation.components.MetricStatCard
 import org.swarmos.presentation.components.PulseIndicator
 import org.swarmos.presentation.components.SwarmBadge
@@ -76,6 +76,7 @@ import kotlin.math.sqrt
 fun ClusterTopologyScreen(
     coordinatorAlias: String,
     peers: List<Peer>,
+    transportLabel: String = "Nearby Connections",
     onBackClick: () -> Unit
 ) {
     var selectedPeer by remember { mutableStateOf<Peer?>(null) }
@@ -172,6 +173,7 @@ fun ClusterTopologyScreen(
                             detectTapGestures { tapOffset ->
                                 val center = Offset(size.width / 2f, size.height / 2f)
                                 val radius = (size.width.coerceAtMost(size.height) / 2f) * 0.65f
+                                val hitRadiusPx = 32.dp.toPx()
                                 var tappedPeer: Peer? = null
 
                                 // Check if user tapped a worker node
@@ -180,7 +182,7 @@ fun ClusterTopologyScreen(
                                     val nodeX = center.x + radius * cos(angle).toFloat()
                                     val nodeY = center.y + radius * sin(angle).toFloat()
                                     val dist = sqrt((tapOffset.x - nodeX) * (tapOffset.x - nodeX) + (tapOffset.y - nodeY) * (tapOffset.y - nodeY))
-                                    if (dist <= 48f) {
+                                    if (dist <= hitRadiusPx) {
                                         tappedPeer = peer
                                     }
                                 }
@@ -280,7 +282,7 @@ fun ClusterTopologyScreen(
             // Selected Node Telemetry Card
             if (selectedPeer != null) {
                 val peer = selectedPeer!!
-                CyberCard(
+                SwarmCard(
                     borderColor = primaryColor.copy(alpha = 0.5f)
                 ) {
                     Row(
@@ -337,7 +339,7 @@ fun ClusterTopologyScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = "Transfer Transport: Nearby P2P",
+                            text = "Transport: $transportLabel",
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
