@@ -189,6 +189,9 @@ interface WorkflowDao {
     @Query("SELECT * FROM workflow_runs ORDER BY startedAt DESC")
     fun getAllRuns(): Flow<List<WorkflowRunEntity>>
 
+    @Query("DELETE FROM workflow_runs")
+    suspend fun clearAllRuns()
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertNodeRuns(nodeRuns: List<WorkflowNodeRunEntity>)
 

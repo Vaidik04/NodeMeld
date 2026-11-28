@@ -1,45 +1,49 @@
 package org.swarmos.presentation
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountTree
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -53,575 +57,459 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import org.swarmos.BuildConfig
+import org.swarmos.R
 import org.swarmos.SwarmApplication
 import org.swarmos.data.export.ExportUtils
-import org.swarmos.data.local.SessionEventEntity
-import org.swarmos.data.local.TaskEntity
-import org.swarmos.data.local.UserPreferences
+import org.swarmos.data.export.ResearchPaperExporter
 import org.swarmos.domain.model.SwarmRole
-import org.swarmos.domain.model.TaskState
+import org.swarmos.domain.model.WorkflowDefinition
 import org.swarmos.presentation.screens.BatchCreationScreen
 import org.swarmos.presentation.screens.BenchmarkScreen
 import org.swarmos.presentation.screens.ClusterTopologyScreen
 import org.swarmos.presentation.screens.CreateSessionScreen
+import org.swarmos.presentation.screens.DigitalTwinScreen
+import org.swarmos.presentation.screens.FederatedLabScreen
 import org.swarmos.presentation.screens.HomeScreen
 import org.swarmos.presentation.screens.JoinDiscoverScreen
 import org.swarmos.presentation.screens.LiveSwarmRoomScreen
+import org.swarmos.presentation.screens.ModelLabScreen
 import org.swarmos.presentation.screens.OnboardingScreen
 import org.swarmos.presentation.screens.ResultsScreen
 import org.swarmos.presentation.screens.SettingsScreen
 import org.swarmos.presentation.screens.TaskQueueScreen
+import org.swarmos.presentation.screens.WorkflowComposerScreen
+import org.swarmos.presentation.screens.WorkflowLibraryScreen
 import org.swarmos.presentation.theme.SwarmOSTheme
-import org.swarmos.security.HashUtils
-import org.swarmos.service.SwarmSessionService
-import java.util.UUID
+import org.swarmos.presentation.viewmodel.HomeViewModel
+import org.swarmos.presentation.viewmodel.ResearchLabViewModel
+import org.swarmos.presentation.viewmodel.ResultsViewModel
+import org.swarmos.presentation.viewmodel.SettingsViewModel
+import org.swarmos.presentation.viewmodel.SwarmSessionViewModel
+import org.swarmos.transport.TransportMode
 
 class MainActivity : ComponentActivity() {
-
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val app = application as SwarmApplication
 
         setContent {
-            val preferences by app.preferencesRepository.preferencesFlow.collectAsState(
-                initial = UserPreferences(
-                    alias = "Android Device",
-                    workerOptIn = false,
-                    maxInFlightTasks = 2,
-                    maxInputBytes = 15 * 1024 * 1024,
-                    maxWorkers = 4,
-                    keepOcrText = true,
-                    includeCoordinatorAsWorker = true,
-                    hasCompletedOnboarding = false,
-                    isDarkMode = null
-                )
-            )
+            val homeVm: HomeViewModel = viewModel()
+            val preferences by homeVm.preferences.collectAsState()
 
-            SwarmOSTheme(darkTheme = preferences.isDarkMode ?: androidx.compose.foundation.isSystemInDarkTheme()) {
-                SwarmAppContent(app = app, preferences = preferences)
+            SwarmOSTheme(darkTheme = preferences.isDarkMode ?: isSystemInDarkTheme()) {
+                SwarmAppContent(
+                    app = app,
+                    homeVm = homeVm
+                )
             }
         }
     }
 }
 
 @Composable
-fun SwarmAppContent(app: SwarmApplication, preferences: UserPreferences) {
+fun SwarmAppContent(
+    app: SwarmApplication,
+    homeVm: HomeViewModel,
+    sessionVm: SwarmSessionViewModel = viewModel(),
+    resultsVm: ResultsViewModel = viewModel(),
+    researchVm: ResearchLabViewModel = viewModel(),
+    settingsVm: SettingsViewModel = viewModel()
+) {
     val navController = rememberNavController()
+    val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    // Observe Engines
-    val coordinatorPeers by app.coordinatorEngine.connectedPeers.collectAsState()
-    val coordinatorAuthDigit by app.coordinatorEngine.pendingAuthDigit.collectAsState()
-
-    val workerState by app.workerEngine.connectionState.collectAsState()
-    val discoveredCoordinators by app.workerEngine.discoveredCoordinators.collectAsState()
-    val workerAuthDigit by app.workerEngine.pendingAuthDigit.collectAsState()
-    val isWorkerPaused by app.workerEngine.isWorkerPaused.collectAsState()
-    val workerCompletedTasks by app.workerEngine.completedTaskCount.collectAsState()
-    val workerStage by app.workerEngine.currentProcessingStage.collectAsState()
-
-    // Observe Database
-    val allResults by app.database.resultDao().getAllResults().collectAsState(initial = emptyList())
-    val allBenchmarks by app.database.benchmarkDao().getAllBenchmarks().collectAsState(initial = emptyList())
-    val allWorkflows by app.database.workflowDao().getAllDefinitions().collectAsState(initial = emptyList())
-    val allWorkflowRuns by app.database.workflowDao().getAllRuns().collectAsState(initial = emptyList())
-    val allSimulations by app.database.simulationDao().getAllSimulations().collectAsState(initial = emptyList())
-    val allFederatedRounds by app.database.federatedDao().getAllRounds().collectAsState(initial = emptyList())
-
-    var activeSessionId by remember { mutableStateOf<String?>(null) }
-    var currentRole by remember { mutableStateOf<SwarmRole?>(null) }
-
-    var searchQuery by remember { mutableStateOf("") }
-    val filteredResults = if (searchQuery.isBlank()) {
-        allResults
-    } else {
-        allResults.filter { it.text.contains(searchQuery, ignoreCase = true) }
+    val preferences by homeVm.preferences.collectAsState()
+    val isAirgapped by homeVm.isAirgapped.collectAsState()
+    val transportMode by homeVm.activeTransportMode.collectAsState()
+    val transportLabel = when (transportMode) {
+        TransportMode.NEARBY_CLUSTER -> "Nearby Connections"
+        TransportMode.NSD_LOCAL_WIFI -> "Local Wi-Fi (NSD)"
+        TransportMode.HYBRID_AUTO -> "Hybrid (Nearby + NSD)"
     }
 
-    val sessionTasks by if (activeSessionId != null) {
-        app.database.taskDao().getTasksForSession(activeSessionId!!).collectAsState(initial = emptyList())
-    } else {
-        remember { mutableStateOf<List<TaskEntity>>(emptyList()) }
-    }
+    val activeSessionId by sessionVm.activeSessionId.collectAsState()
+    val currentRole by sessionVm.currentRole.collectAsState()
+    val coordinatorPeers by sessionVm.coordinatorPeers.collectAsState()
+    val coordinatorAuthDigit by sessionVm.coordinatorAuthDigit.collectAsState()
+    val workerState by sessionVm.workerState.collectAsState()
+    val discoveredCoordinators by sessionVm.discoveredCoordinators.collectAsState()
+    val workerAuthDigit by sessionVm.workerAuthDigit.collectAsState()
+    val isWorkerPaused by sessionVm.isWorkerPaused.collectAsState()
+    val workerCompletedTasks by sessionVm.workerCompletedTasks.collectAsState()
+    val workerStage by sessionVm.workerStage.collectAsState()
+    val sessionTasks by sessionVm.sessionTasks.collectAsState()
+    val sessionEvents by sessionVm.sessionEvents.collectAsState()
 
-    val sessionEvents by if (activeSessionId != null) {
-        app.database.sessionEventDao().getEventsForSession(activeSessionId!!).collectAsState(initial = emptyList())
-    } else {
-        remember { mutableStateOf<List<SessionEventEntity>>(emptyList()) }
-    }
+    val allResults by resultsVm.allResults.collectAsState()
+    val filteredResults by resultsVm.filteredResults.collectAsState()
+    val searchQuery by resultsVm.searchQuery.collectAsState()
 
-    // Connectivity Permissions (Essential for P2P Cluster)
-    val nearbyConnectivityPermissions = remember {
-        val list = mutableListOf<String>()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            list.add(Manifest.permission.BLUETOOTH_SCAN)
-            list.add(Manifest.permission.BLUETOOTH_ADVERTISE)
-            list.add(Manifest.permission.BLUETOOTH_CONNECT)
+    val allBenchmarks by researchVm.benchmarks.collectAsState()
+    val allWorkflows by researchVm.workflows.collectAsState()
+    val allWorkflowRuns by researchVm.workflowRuns.collectAsState()
+    val allSimulations by researchVm.simulations.collectAsState()
+    val allFederatedRounds by researchVm.federatedRounds.collectAsState()
+
+    LaunchedEffect(Unit) {
+        researchVm.snackbarMessages.collect { message ->
+            snackbarHostState.showSnackbar(message)
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            list.add(Manifest.permission.NEARBY_WIFI_DEVICES)
-            list.add(Manifest.permission.POST_NOTIFICATIONS)
-        } else {
-            list.add(Manifest.permission.ACCESS_FINE_LOCATION)
+    }
+
+    // Photo Picker for executing DAG workflows on a real user document image
+    var pendingWorkflow by remember { mutableStateOf<WorkflowDefinition?>(null) }
+    val workflowImagePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        val def = pendingWorkflow
+        pendingWorkflow = null
+        if (def != null && uri != null) {
+            researchVm.executeWorkflow(def, uri)
         }
-        list.toTypedArray()
+    }
+
+    val nearbyPermissions = remember {
+        buildList {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                add(Manifest.permission.BLUETOOTH_SCAN)
+                add(Manifest.permission.BLUETOOTH_ADVERTISE)
+                add(Manifest.permission.BLUETOOTH_CONNECT)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                add(Manifest.permission.NEARBY_WIFI_DEVICES)
+                add(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                add(Manifest.permission.ACCESS_FINE_LOCATION)
+            }
+        }.toTypedArray()
     }
 
     var hasNearbyPermissions by remember {
         mutableStateOf(
-            nearbyConnectivityPermissions.all { perm ->
-                // Notifications are optional and should not block connectivity
-                if (perm == Manifest.permission.POST_NOTIFICATIONS) true
-                else ContextCompat.checkSelfPermission(context, perm) == PackageManager.PERMISSION_GRANTED
+            nearbyPermissions.all { perm ->
+                perm == Manifest.permission.POST_NOTIFICATIONS ||
+                    ContextCompat.checkSelfPermission(context, perm) == PackageManager.PERMISSION_GRANTED
             }
         )
     }
 
+    val permMsg = stringResource(R.string.permission_required_msg)
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) { results ->
         hasNearbyPermissions = results.filterKeys { it != Manifest.permission.POST_NOTIFICATIONS }.values.all { it }
         if (!hasNearbyPermissions) {
-            Toast.makeText(context, "Bluetooth and Nearby Wi-Fi permissions are required for offline P2P swarm", Toast.LENGTH_LONG).show()
+            scope.launch { snackbarHostState.showSnackbar(permMsg) }
         }
     }
 
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = navBackStackEntry?.destination
+    val topLevelRoutes = setOf("home", "results", "workflow_library", "settings")
+    val showBottomBar = currentDestination?.route in topLevelRoutes
+
     val startDestination = if (preferences.hasCompletedOnboarding) "home" else "onboarding"
 
-    Surface(
-        modifier = Modifier
-            .fillMaxSize()
-            .safeDrawingPadding(),
-        color = MaterialTheme.colorScheme.background
-    ) {
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        bottomBar = {
+            if (showBottomBar) {
+                NavigationBar {
+                    val items = listOf(
+                        Triple("home", stringResource(R.string.nav_swarm), Icons.Default.Hub),
+                        Triple("results", stringResource(R.string.nav_results), Icons.Default.Description),
+                        Triple("workflow_library", stringResource(R.string.nav_pipelines), Icons.Default.AccountTree),
+                        Triple("settings", stringResource(R.string.nav_settings), Icons.Default.Settings)
+                    )
+                    items.forEach { (route, label, icon) ->
+                        val selected = currentDestination?.hierarchy?.any { it.route == route } == true
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = {
+                                navController.navigate(route) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = { Icon(imageVector = icon, contentDescription = label) },
+                            label = { Text(label) }
+                        )
+                    }
+                }
+            }
+        }
+    ) { innerPadding ->
         NavHost(
             navController = navController,
             startDestination = startDestination,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
             enterTransition = {
-                slideIntoContainer(
-                    towards = AnimatedContentTransitionScope.SlideDirection.Left,
-                    animationSpec = tween(280)
-                ) + fadeIn(animationSpec = tween(280))
+                slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Left, tween(250)) + fadeIn(tween(250))
             },
             exitTransition = {
-                slideOutOfContainer(
-                    towards = AnimatedContentTransitionScope.SlideDirection.Left,
-                    animationSpec = tween(280)
-                ) + fadeOut(animationSpec = tween(280))
+                slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Left, tween(250)) + fadeOut(tween(250))
             },
             popEnterTransition = {
-                slideIntoContainer(
-                    towards = AnimatedContentTransitionScope.SlideDirection.Right,
-                    animationSpec = tween(280)
-                ) + fadeIn(animationSpec = tween(280))
+                slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Right, tween(250)) + fadeIn(tween(250))
             },
             popExitTransition = {
-                slideOutOfContainer(
-                    towards = AnimatedContentTransitionScope.SlideDirection.Right,
-                    animationSpec = tween(280)
-                ) + fadeOut(animationSpec = tween(280))
+                slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Right, tween(250)) + fadeOut(tween(250))
             }
         ) {
-        composable("onboarding") {
-            OnboardingScreen(
-                currentAlias = preferences.alias,
-                onFinishOnboarding = { newAlias ->
-                    scope.launch {
-                        app.preferencesRepository.setAlias(newAlias)
-                        app.preferencesRepository.setOnboardingCompleted(true)
+            composable("onboarding") {
+                OnboardingScreen(
+                    currentAlias = preferences.alias,
+                    onFinishOnboarding = { newAlias ->
+                        homeVm.completeOnboarding(newAlias)
                         navController.navigate("home") {
                             popUpTo("onboarding") { inclusive = true }
                         }
                     }
-                }
-            )
-        }
+                )
+            }
 
-        composable("home") {
-            HomeScreen(
-                deviceAlias = preferences.alias,
-                totalResultsCount = allResults.size,
-                hasActiveSession = (activeSessionId != null),
-                onCreateSwarmClick = {
-                    if (!hasNearbyPermissions) {
-                        permissionLauncher.launch(nearbyConnectivityPermissions)
-                    } else {
-                        navController.navigate("create_session")
-                    }
-                },
-                onJoinSwarmClick = {
-                    if (!hasNearbyPermissions) {
-                        permissionLauncher.launch(nearbyConnectivityPermissions)
-                    } else {
-                        currentRole = SwarmRole.WORKER
-                        app.workerEngine.startDiscovery(preferences.alias)
-                        navController.navigate("join_discover")
-                    }
-                },
-                onReturnToRoomClick = {
-                    if (currentRole == SwarmRole.COORDINATOR) {
+            composable("home") {
+                HomeScreen(
+                    deviceAlias = preferences.alias,
+                    totalResultsCount = allResults.size,
+                    hasActiveSession = activeSessionId != null,
+                    isAirgapped = isAirgapped,
+                    appVersion = BuildConfig.VERSION_NAME,
+                    transportLabel = transportLabel,
+                    onCreateSwarmClick = {
+                        if (!hasNearbyPermissions) {
+                            permissionLauncher.launch(nearbyPermissions)
+                        } else {
+                            navController.navigate("create_session")
+                        }
+                    },
+                    onJoinSwarmClick = {
+                        if (!hasNearbyPermissions) {
+                            permissionLauncher.launch(nearbyPermissions)
+                        } else {
+                            sessionVm.startWorkerDiscovery(preferences.alias)
+                            navController.navigate("join_discover")
+                        }
+                    },
+                    onReturnToRoomClick = {
+                        navController.navigate(if (currentRole == SwarmRole.COORDINATOR) "live_room" else "join_discover")
+                    },
+                    onViewResultsClick = { navController.navigate("results") },
+                    onBenchmarkClick = { navController.navigate("benchmark") },
+                    onSettingsClick = { navController.navigate("settings") },
+                    onWorkflowLibraryClick = { navController.navigate("workflow_library") },
+                    onDigitalTwinClick = { navController.navigate("digital_twin") },
+                    onModelLabClick = { navController.navigate("model_lab") },
+                    onFederatedLabClick = { navController.navigate("federated_lab") }
+                )
+            }
+
+            composable("create_session") {
+                CreateSessionScreen(
+                    currentAlias = preferences.alias,
+                    onBackClick = { navController.popBackStack() },
+                    onStartSessionClick = { maxWorkers, includeSelf ->
+                        sessionVm.startCoordinatorSession(preferences.alias, maxWorkers, includeSelf)
                         navController.navigate("live_room")
-                    } else {
-                        navController.navigate("join_discover")
                     }
-                },
-                onViewResultsClick = { navController.navigate("results") },
-                onBenchmarkClick = { navController.navigate("benchmark") },
-                onSettingsClick = { navController.navigate("settings") },
-                onWorkflowLibraryClick = { navController.navigate("workflow_library") },
-                onDigitalTwinClick = { navController.navigate("digital_twin") },
-                onModelLabClick = { navController.navigate("model_lab") },
-                onFederatedLabClick = { navController.navigate("federated_lab") }
-            )
-        }
+                )
+            }
 
-        composable("create_session") {
-            CreateSessionScreen(
-                currentAlias = preferences.alias,
-                onBackClick = { navController.popBackStack() },
-                onStartSessionClick = { maxWorkers, includeSelf ->
-                    val sessionId = UUID.randomUUID().toString()
-                    activeSessionId = sessionId
-                    currentRole = SwarmRole.COORDINATOR
-                    SwarmSessionService.start(context)
-                    app.coordinatorEngine.startCoordinatorSession(
-                        sessionId = sessionId,
-                        alias = preferences.alias,
-                        maxWorkers = maxWorkers,
-                        includeSelfAsWorker = includeSelf
-                    )
-                    navController.navigate("live_room")
-                }
-            )
-        }
+            composable("join_discover") {
+                JoinDiscoverScreen(
+                    connectionState = workerState,
+                    discoveredCoordinators = discoveredCoordinators,
+                    isWorkerPaused = isWorkerPaused,
+                    completedTasks = workerCompletedTasks,
+                    currentStage = workerStage,
+                    onBackClick = {
+                        sessionVm.stopWorkerDiscovery()
+                        navController.popBackStack()
+                    },
+                    onConnectClick = { sessionVm.connectToCoordinator(it) },
+                    onPauseWorkerToggled = { sessionVm.setWorkerPaused(it) },
+                    onDisconnectClick = { sessionVm.disconnectWorker() }
+                )
+            }
 
-        composable("join_discover") {
-            JoinDiscoverScreen(
-                connectionState = workerState,
-                discoveredCoordinators = discoveredCoordinators,
-                isWorkerPaused = isWorkerPaused,
-                completedTasks = workerCompletedTasks,
-                currentStage = workerStage,
-                onBackClick = {
-                    app.workerEngine.stopDiscovery()
-                    navController.popBackStack()
-                },
-                onConnectClick = { endpointId ->
-                    app.workerEngine.connectToCoordinator(endpointId)
-                },
-                onPauseWorkerToggled = { paused ->
-                    app.workerEngine.setPaused(paused)
-                },
-                onDisconnectClick = {
-                    app.workerEngine.disconnect()
-                }
-            )
-        }
-
-        composable("live_room") {
-            LiveSwarmRoomScreen(
-                connectedPeers = coordinatorPeers.values.toList(),
-                sessionEvents = sessionEvents,
-                onAddBatchClick = { navController.navigate("create_batch") },
-                onViewQueueClick = { navController.navigate("task_queue") },
-                onViewTopologyClick = { navController.navigate("cluster_topology") },
-                onStopSessionClick = {
-                    scope.launch {
-                        app.coordinatorEngine.stopSession()
-                        SwarmSessionService.stop(context)
-                        activeSessionId = null
+            composable("live_room") {
+                LiveSwarmRoomScreen(
+                    connectedPeers = coordinatorPeers.values.toList(),
+                    sessionEvents = sessionEvents,
+                    onAddBatchClick = { navController.navigate("create_batch") },
+                    onViewQueueClick = { navController.navigate("task_queue") },
+                    onViewTopologyClick = { navController.navigate("cluster_topology") },
+                    onStopSessionClick = {
+                        sessionVm.stopCoordinatorSession()
                         navController.navigate("home") {
                             popUpTo("home") { inclusive = true }
                         }
                     }
-                }
-            )
-        }
+                )
+            }
 
-        composable("cluster_topology") {
-            ClusterTopologyScreen(
-                coordinatorAlias = preferences.alias,
-                peers = coordinatorPeers.values.toList(),
-                onBackClick = { navController.popBackStack() }
-            )
-        }
+            composable("cluster_topology") {
+                ClusterTopologyScreen(
+                    coordinatorAlias = preferences.alias,
+                    peers = coordinatorPeers.values.toList(),
+                    transportLabel = transportLabel,
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
 
-        composable("create_batch") {
-            BatchCreationScreen(
-                connectedWorkerCount = coordinatorPeers.size,
-                onBackClick = { navController.popBackStack() },
-                onDispatchBatch = { uris ->
-                    val sessionId = activeSessionId ?: return@BatchCreationScreen
-                    scope.launch(Dispatchers.IO) {
-                        val newTasks = mutableListOf<TaskEntity>()
-                        for (uri in uris) {
-                            try {
-                                val localFile = app.tempFileManager.copyFromUri(uri, "batch")
-                                val inputHash = HashUtils.sha256(localFile)
-                                val taskId = UUID.randomUUID().toString()
-                                newTasks.add(
-                                    TaskEntity(
-                                        taskId = taskId,
-                                        sessionId = sessionId,
-                                        localInputPath = localFile.absolutePath,
-                                        inputSizeBytes = localFile.length(),
-                                        inputSha256 = inputHash,
-                                        taskType = org.swarmos.domain.model.TaskTypes.OCR_MLKIT,
-                                        state = TaskState.QUEUED.name,
-                                        assignedPeerId = null,
-                                        currentAttempt = 0,
-                                        currentAttemptId = null,
-                                        leaseDeadlineMs = 0L,
-                                        progressStage = "QUEUED",
-                                        failureCode = null,
-                                        resultSha256 = null,
-                                        resultText = null,
-                                        processingDurationMs = 0L,
-                                        createdAt = System.currentTimeMillis(),
-                                        updatedAt = System.currentTimeMillis(),
-                                        completedAt = null
-                                    )
-                                )
-                            } catch (e: Exception) {
-                                // Ignore unreadable file
-                            }
-                        }
-                        if (newTasks.isNotEmpty()) {
-                            app.database.taskDao().insertTasks(newTasks)
-                        }
+            composable("create_batch") {
+                BatchCreationScreen(
+                    connectedWorkerCount = coordinatorPeers.size,
+                    onBackClick = { navController.popBackStack() },
+                    onDispatchBatch = { uris ->
+                        sessionVm.dispatchBatch(uris)
+                        navController.navigate("task_queue")
                     }
-                    navController.navigate("task_queue")
-                }
-            )
-        }
+                )
+            }
 
-        composable("task_queue") {
-            TaskQueueScreen(
-                tasks = sessionTasks,
-                onBackClick = { navController.popBackStack() },
-                onCancelTaskClick = { taskId: String ->
-                    scope.launch(Dispatchers.IO) {
-                        if (currentRole == SwarmRole.COORDINATOR) {
-                            app.coordinatorEngine.cancelTask(taskId)
-                        } else {
-                            app.database.taskDao().cancelTask(taskId, System.currentTimeMillis())
-                        }
-                    }
-                }
-            )
-        }
+            composable("task_queue") {
+                TaskQueueScreen(
+                    tasks = sessionTasks,
+                    onBackClick = { navController.popBackStack() },
+                    onCancelTaskClick = { sessionVm.cancelTask(it) }
+                )
+            }
 
-        composable("results") {
-            ResultsScreen(
-                results = filteredResults,
-                searchQuery = searchQuery,
-                onSearchQueryChange = { searchQuery = it },
-                onBackClick = { navController.popBackStack() },
-                onExportCsvClick = {
-                    val csv = ExportUtils.generateCsv(allResults)
-                    val intent = ExportUtils.createShareIntent(context, csv, "swarmos_ocr_results.csv", "text/csv")
-                    context.startActivity(android.content.Intent.createChooser(intent, "Share OCR Results CSV"))
-                },
-                onExportTxtClick = {
-                    val txt = ExportUtils.generatePlainText(allResults)
-                    val intent = ExportUtils.createShareIntent(context, txt, "swarmos_ocr_results.txt", "text/plain")
-                    context.startActivity(android.content.Intent.createChooser(intent, "Share OCR Results Text"))
-                },
-                onDeleteResultClick = { resultId ->
-                    scope.launch(Dispatchers.IO) {
-                        app.database.resultDao().deleteResult(resultId)
-                    }
-                },
-                onClearAllClick = {
-                    scope.launch(Dispatchers.IO) {
-                        app.database.resultDao().clearAllResults()
-                        app.database.taskDao().clearAllTasks()
-                        app.tempFileManager.purgeAllTaskFiles()
-                    }
-                }
-            )
-        }
+            composable("results") {
+                ResultsScreen(
+                    results = filteredResults,
+                    searchQuery = searchQuery,
+                    onSearchQueryChange = { resultsVm.setSearchQuery(it) },
+                    onBackClick = { navController.popBackStack() },
+                    onExportCsvClick = {
+                        val csv = ExportUtils.generateCsv(allResults)
+                        val intent = ExportUtils.createShareIntent(context, csv, "swarmos_ocr_results.csv", "text/csv")
+                        context.startActivity(Intent.createChooser(intent, "Share OCR Results CSV"))
+                    },
+                    onExportTxtClick = {
+                        val txt = ExportUtils.generatePlainText(allResults)
+                        val intent = ExportUtils.createShareIntent(context, txt, "swarmos_ocr_results.txt", "text/plain")
+                        context.startActivity(Intent.createChooser(intent, "Share OCR Results Text"))
+                    },
+                    onDeleteResultClick = { resultsVm.deleteResult(it) },
+                    onClearAllClick = { resultsVm.clearAllResults() }
+                )
+            }
 
-        composable("benchmark") {
-            BenchmarkScreen(
-                benchmarks = allBenchmarks,
-                onBackClick = { navController.popBackStack() },
-                onRunBenchmarkClick = {
-                    scope.launch {
-                        Toast.makeText(context, "Executing Standardized On-Device OCR Benchmark...", Toast.LENGTH_SHORT).show()
-                        try {
-                            val peerCount = if (coordinatorPeers.isNotEmpty()) coordinatorPeers.size + 1 else 1
-                            val run = app.benchmarkRunner.runStandardBenchmark(peerCount = peerCount)
-                            Toast.makeText(
-                                context,
-                                "Benchmark Finished: ${run.durationMs}ms (${run.throughputTasksPerSec} tasks/sec)",
-                                Toast.LENGTH_LONG
-                            ).show()
-                        } catch (e: Exception) {
-                            Toast.makeText(context, "Benchmark Error: ${e.message}", Toast.LENGTH_LONG).show()
-                        }
+            composable("benchmark") {
+                BenchmarkScreen(
+                    benchmarks = allBenchmarks,
+                    onBackClick = { navController.popBackStack() },
+                    onRunBenchmarkClick = {
+                        val peerCount = if (coordinatorPeers.isNotEmpty()) coordinatorPeers.size + 1 else 1
+                        researchVm.runBenchmark(peerCount)
+                    },
+                    onExportBundleClick = {
+                        val bundleJson = ExportUtils.exportBenchmarkBundleJson(allBenchmarks)
+                        val intent = ExportUtils.createShareIntent(context, bundleJson, "swarmos_benchmark_bundle.json", "application/json")
+                        context.startActivity(Intent.createChooser(intent, "Share Benchmark Bundle"))
+                    },
+                    onExportLatexClick = {
+                        val paperTex = ResearchPaperExporter.generateCompleteResearchPaperSection(allBenchmarks, allSimulations)
+                        val intent = ExportUtils.createShareIntent(context, paperTex, "swarmos_research_evaluation.tex", "text/plain")
+                        context.startActivity(Intent.createChooser(intent, "Share LaTeX Evaluation"))
                     }
-                },
-                onExportBundleClick = {
-                    val bundleJson = ExportUtils.exportBenchmarkBundleJson(allBenchmarks)
-                    val intent = ExportUtils.createShareIntent(context, bundleJson, "swarmos_benchmark_bundle.json", "application/json")
-                    context.startActivity(android.content.Intent.createChooser(intent, "Share Benchmark Experiment Bundle"))
-                },
-                onExportLatexClick = {
-                    val paperTex = org.swarmos.data.export.ResearchPaperExporter.generateCompleteResearchPaperSection(
-                        benchmarks = allBenchmarks,
-                        simulations = allSimulations
-                    )
-                    val intent = ExportUtils.createShareIntent(context, paperTex, "swarmos_research_paper_evaluation.tex", "text/plain")
-                    context.startActivity(android.content.Intent.createChooser(intent, "Share Scientific Research LaTeX Section"))
-                }
-            )
-        }
+                )
+            }
 
-        composable("settings") {
-            SettingsScreen(
-                preferences = preferences,
-                onBackClick = { navController.popBackStack() },
-                onAliasChanged = { scope.launch { app.preferencesRepository.setAlias(it) } },
-                onWorkerOptInChanged = { scope.launch { app.preferencesRepository.setWorkerOptIn(it) } },
-                onMaxInFlightChanged = { scope.launch { app.preferencesRepository.setMaxInFlightTasks(it) } },
-                onKeepOcrTextChanged = { scope.launch { app.preferencesRepository.setKeepOcrText(it) } },
-                onClearAllDataClick = {
-                    scope.launch(Dispatchers.IO) {
-                        app.database.resultDao().clearAllResults()
-                        app.database.taskDao().clearAllTasks()
-                        app.database.sessionDao().clearAllSessions()
-                        app.database.peerDao().clearAllPeers()
-                        app.database.sessionEventDao().clearAllEvents()
-                        app.database.benchmarkDao().clearAllBenchmarks()
-                        app.database.simulationDao().clearAllSimulations()
-                        app.database.federatedDao().clearAllRounds()
-                        app.tempFileManager.purgeAllTaskFiles()
-                    }
-                }
-            )
-        }
+            composable("settings") {
+                SettingsScreen(
+                    preferences = preferences,
+                    onBackClick = { navController.popBackStack() },
+                    onAliasChanged = { settingsVm.setAlias(it) },
+                    onWorkerOptInChanged = { settingsVm.setWorkerOptIn(it) },
+                    onMaxInFlightChanged = { settingsVm.setMaxInFlightTasks(it) },
+                    onKeepOcrTextChanged = { settingsVm.setKeepOcrText(it) },
+                    onTransportModeChanged = { settingsVm.setTransportMode(it) },
+                    onClearAllDataClick = { settingsVm.clearAllData() }
+                )
+            }
 
-        composable("workflow_library") {
-            org.swarmos.presentation.screens.WorkflowLibraryScreen(
-                workflowDefinitions = allWorkflows,
-                workflowRuns = allWorkflowRuns,
-                onBackClick = { navController.popBackStack() },
-                onCreateCustomWorkflowClick = { navController.navigate("workflow_composer") },
-                onExecuteWorkflow = { def ->
-                    scope.launch(Dispatchers.IO) {
-                        val runId = app.workflowOrchestrator.startWorkflowRun(def)
-                        launch(Dispatchers.Main) {
-                            Toast.makeText(context, "Executing DAG: ${def.title}...", Toast.LENGTH_SHORT).show()
-                        }
-                        val finalRun = app.workflowOrchestrator.executeWorkflowRun(runId, def)
-                        launch(Dispatchers.Main) {
-                            Toast.makeText(context, "DAG ${def.title}: ${finalRun.state}", Toast.LENGTH_LONG).show()
-                        }
-                    }
-                }
-            )
-        }
-
-        composable("workflow_composer") {
-            org.swarmos.presentation.screens.WorkflowComposerScreen(
-                onBackClick = { navController.popBackStack() },
-                onSaveWorkflow = { customDef ->
-                    scope.launch(Dispatchers.IO) {
-                        app.database.workflowDao().insertDefinition(
-                            org.swarmos.domain.workflow.WorkflowTemplates.toEntity(customDef)
+            composable("workflow_library") {
+                WorkflowLibraryScreen(
+                    workflowDefinitions = allWorkflows,
+                    workflowRuns = allWorkflowRuns,
+                    onBackClick = { navController.popBackStack() },
+                    onCreateCustomWorkflowClick = { navController.navigate("workflow_composer") },
+                    onExecuteWorkflow = { def ->
+                        pendingWorkflow = def
+                        workflowImagePicker.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                         )
-                        launch(Dispatchers.Main) {
-                            Toast.makeText(context, "Registered custom pipeline: ${customDef.title}", Toast.LENGTH_SHORT).show()
-                            navController.popBackStack()
-                        }
                     }
-                }
-            )
-        }
+                )
+            }
 
-        composable("digital_twin") {
-            org.swarmos.presentation.screens.DigitalTwinScreen(
-                simulationHistory = allSimulations,
-                onBackClick = { navController.popBackStack() },
-                onRunSimulation = { params ->
-                    val run = app.digitalTwinSimulator.runSimulation(params)
-                    scope.launch(Dispatchers.IO) {
-                        app.database.simulationDao().insertSimulation(app.digitalTwinSimulator.toEntity(run))
+            composable("workflow_composer") {
+                WorkflowComposerScreen(
+                    onBackClick = { navController.popBackStack() },
+                    onSaveWorkflow = { customDef ->
+                        researchVm.saveCustomWorkflow(customDef)
+                        navController.popBackStack()
                     }
-                    run
-                }
-            )
-        }
+                )
+            }
 
-        composable("model_lab") {
-            org.swarmos.presentation.screens.ModelLabScreen(
-                onBackClick = { navController.popBackStack() }
-            )
-        }
+            composable("digital_twin") {
+                DigitalTwinScreen(
+                    simulationHistory = allSimulations,
+                    onBackClick = { navController.popBackStack() },
+                    onRunSimulation = { researchVm.runSimulation(it) }
+                )
+            }
 
-        composable("federated_lab") {
-            org.swarmos.presentation.screens.FederatedLabScreen(
-                roundsHistory = allFederatedRounds,
-                onBackClick = { navController.popBackStack() },
-                onRunRound = { clientCount ->
-                    scope.launch(Dispatchers.IO) {
-                        val nextRoundNum = (allFederatedRounds.maxOfOrNull { it.roundNumber } ?: 0) + 1
-                        val latestRound = allFederatedRounds.firstOrNull()
-                        val currentWeights = latestRound?.let {
-                            try {
-                                kotlinx.serialization.json.Json.decodeFromString<List<Double>>(it.weightsJson)
-                            } catch (e: Exception) { listOf(0.5, -0.2, 0.1, 0.8) }
-                        } ?: listOf(0.5, -0.2, 0.1, 0.8)
+            composable("model_lab") {
+                ModelLabScreen(
+                    executors = app.executorRegistry.getAllExecutors(),
+                    deviceHealth = app.telemetryCollector.evaluateCurrentHealth(preferences.maxInFlightTasks),
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
 
-                        val updates = (1..clientCount).map { i ->
-                            app.federatedEngine.generateSyntheticClientUpdate(
-                                peerId = "Client-$i",
-                                currentWeights = currentWeights,
-                                seed = System.currentTimeMillis() + i
-                            )
-                        }
-                        val aggregatedRound = app.federatedEngine.aggregate(
-                            updates = updates,
-                            roundNumber = nextRoundNum,
-                            modelVersion = nextRoundNum
-                        )
-                        app.database.federatedDao().insertRound(app.federatedEngine.toEntity(aggregatedRound))
-                        launch(Dispatchers.Main) {
-                            Toast.makeText(context, "Completed Round #$nextRoundNum (Loss: ${aggregatedRound.meanLoss})", Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                }
-            )
+            composable("federated_lab") {
+                FederatedLabScreen(
+                    roundsHistory = allFederatedRounds,
+                    onBackClick = { navController.popBackStack() },
+                    onRunRound = { researchVm.runFederatedRound(it) }
+                )
+            }
         }
     }
-    }
 
-    // Mutual Auth-Digit Confirmation Dialog (Mandatory on both Coordinator and Worker)
     val activeAuthDigit = coordinatorAuthDigit ?: workerAuthDigit
     if (activeAuthDigit != null) {
         val (endpointId, digits) = activeAuthDigit
         AlertDialog(
-            onDismissRequest = {
-                if (coordinatorAuthDigit != null) {
-                    app.coordinatorEngine.confirmAuthDigits(endpointId, false)
-                } else {
-                    app.workerEngine.confirmAuthDigits(endpointId, false)
-                }
-            },
+            onDismissRequest = { sessionVm.confirmAuthDigits(endpointId, false) },
             title = {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -634,7 +522,7 @@ fun SwarmAppContent(app: SwarmApplication, preferences: UserPreferences) {
                         modifier = Modifier.size(24.dp)
                     )
                     Text(
-                        text = "Mutual Key Verification",
+                        text = stringResource(R.string.dialog_ukey2_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -646,7 +534,7 @@ fun SwarmAppContent(app: SwarmApplication, preferences: UserPreferences) {
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Confirm this cryptographic pairing token matches the exact digits shown on the other physical device:",
+                        text = stringResource(R.string.dialog_ukey2_body),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -656,7 +544,7 @@ fun SwarmAppContent(app: SwarmApplication, preferences: UserPreferences) {
                             containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
                         ),
                         shape = RoundedCornerShape(16.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
                     ) {
                         Text(
                             text = digits,
@@ -671,7 +559,7 @@ fun SwarmAppContent(app: SwarmApplication, preferences: UserPreferences) {
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = "UKEY2 Handshake • Never accept if digits differ.",
+                        text = stringResource(R.string.dialog_ukey2_warning),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.error,
                         fontWeight = FontWeight.SemiBold
@@ -680,29 +568,15 @@ fun SwarmAppContent(app: SwarmApplication, preferences: UserPreferences) {
             },
             confirmButton = {
                 Button(
-                    onClick = {
-                        if (coordinatorAuthDigit != null) {
-                            app.coordinatorEngine.confirmAuthDigits(endpointId, true)
-                        } else {
-                            app.workerEngine.confirmAuthDigits(endpointId, true)
-                        }
-                    },
+                    onClick = { sessionVm.confirmAuthDigits(endpointId, true) },
                     shape = RoundedCornerShape(10.dp)
                 ) {
-                    Text("Digits Match & Connect")
+                    Text(stringResource(R.string.action_accept_match))
                 }
             },
             dismissButton = {
-                TextButton(
-                    onClick = {
-                        if (coordinatorAuthDigit != null) {
-                            app.coordinatorEngine.confirmAuthDigits(endpointId, false)
-                        } else {
-                            app.workerEngine.confirmAuthDigits(endpointId, false)
-                        }
-                    }
-                ) {
-                    Text("Reject", color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = { sessionVm.confirmAuthDigits(endpointId, false) }) {
+                    Text(stringResource(R.string.action_reject), color = MaterialTheme.colorScheme.error)
                 }
             }
         )
