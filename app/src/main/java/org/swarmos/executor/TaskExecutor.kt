@@ -72,6 +72,8 @@ class ExecutorRegistry {
     fun get(taskType: String): TaskExecutor? = executors[taskType]
 
     fun getAllSupportedTaskTypes(): List<String> = executors.keys.toList()
+
+    fun getAllExecutors(): List<TaskExecutor> = executors.values.toList()
 }
 
 /**

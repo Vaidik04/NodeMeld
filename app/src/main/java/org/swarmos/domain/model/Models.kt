@@ -59,12 +59,9 @@ enum class ConnectionState {
  */
 object TaskTypes {
     const val OCR_MLKIT = "TASK_TYPE_OCR_MLKIT"
-    const val QR_BARCODE = "TASK_TYPE_QR_BARCODE"
     const val IMAGE_NORMALIZE = "TASK_TYPE_IMAGE_NORMALIZE"
     const val TEXT_NORMALIZE = "TASK_TYPE_TEXT_NORMALIZE"
     const val PATTERN_REDACT = "TASK_TYPE_PATTERN_REDACT"
-    const val AUDIO_TRANSCRIPTION = "TASK_TYPE_AUDIO_TRANSCRIPTION"
-    const val TEXT_EMBEDDING = "TASK_TYPE_TEXT_EMBEDDING"
 }
 
 /**

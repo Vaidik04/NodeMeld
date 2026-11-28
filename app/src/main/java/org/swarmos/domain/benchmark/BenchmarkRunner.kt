@@ -9,6 +9,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.swarmos.data.local.BenchmarkRunEntity
 import org.swarmos.data.local.SwarmDatabase
+import org.swarmos.domain.scheduler.EnergyProfiler
+import org.swarmos.domain.scheduler.HardwareTelemetryCollector
 import org.swarmos.executor.ExecutorResult
 import org.swarmos.executor.MlKitOcrExecutor
 import org.swarmos.security.SafeLogger
@@ -19,7 +21,8 @@ import java.util.UUID
 class BenchmarkRunner(
     private val context: Context,
     private val database: SwarmDatabase,
-    private val ocrExecutor: MlKitOcrExecutor
+    private val ocrExecutor: MlKitOcrExecutor,
+    private val telemetryCollector: HardwareTelemetryCollector = HardwareTelemetryCollector(context)
 ) {
     /**
      * Executes an on-device OCR benchmark using a standardized synthetic document.
@@ -42,6 +45,11 @@ class BenchmarkRunner(
             val elapsedMs = System.currentTimeMillis() - startTime
             val datasetBytes = tempTestFile.length()
 
+            val batteryMetrics = telemetryCollector.readBatterySnapshot()
+            val thermalState = telemetryCollector.readThermalState()
+            val watts = EnergyProfiler.computePowerWatts(batteryMetrics.voltageMv, batteryMetrics.currentMicroAmps)
+            val joules = EnergyProfiler.computeEnergyJoules(watts, elapsedMs)
+
             val success = result is ExecutorResult.Success
             val durationMs = if (result is ExecutorResult.Success) result.durationMs else elapsedMs
             val throughput = BenchmarkCalculator.calculateThroughput(if (success) 1 else 0, durationMs)
@@ -53,6 +61,13 @@ class BenchmarkRunner(
             val accuracyDetail = if (accuracy?.characterErrorRate != null) {
                 " | CER: ${accuracy.characterErrorRate}, WER: ${accuracy.wordErrorRate}"
             } else ""
+            val energyDetail = String.format(
+                java.util.Locale.US,
+                " | Thermal: %s, Bat: %d%%, Est: %.2f J",
+                thermalState.name,
+                batteryMetrics.batteryPct,
+                joules
+            )
 
             val benchmarkEntity = BenchmarkRunEntity(
                 runId = runId,
@@ -67,7 +82,7 @@ class BenchmarkRunner(
                 retryCount = 0,
                 speedupRatio = if (peerCount > 1) 1.0 else null,
                 throughputTasksPerSec = throughput,
-                conditions = "Bundled ML Kit Text Recognition on standardized 1000x800 test document; offline$accuracyDetail"
+                conditions = "Bundled ML Kit OCR (1000x800 offline)$accuracyDetail$energyDetail"
             )
 
             database.benchmarkDao().insertBenchmark(benchmarkEntity)

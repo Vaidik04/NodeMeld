@@ -33,12 +33,9 @@ import java.util.UUID
 object WorkflowNodeKinds {
     val ALLOW_LIST = setOf(
         TaskTypes.OCR_MLKIT,
-        TaskTypes.QR_BARCODE,
         TaskTypes.IMAGE_NORMALIZE,
         TaskTypes.TEXT_NORMALIZE,
-        TaskTypes.PATTERN_REDACT,
-        TaskTypes.AUDIO_TRANSCRIPTION,
-        TaskTypes.TEXT_EMBEDDING
+        TaskTypes.PATTERN_REDACT
     )
 }
 
@@ -213,8 +210,8 @@ object WorkflowTemplates {
     val MEDIA_TRIAGE = WorkflowDefinition(
         workflowId = "workflow_media_triage",
         version = 1,
-        title = "Media Triage Pipeline",
-        description = "Image Normalization → Parallel (QR/Barcode Scan & Bundled OCR)",
+        title = "Document Cleanup Pipeline",
+        description = "Image Normalization -> Bundled OCR -> Text Normalization",
         nodes = listOf(
             WorkflowNodeSpec(
                 nodeId = "normalize_prep",
@@ -223,21 +220,21 @@ object WorkflowTemplates {
                 executionPolicy = ExecutionPolicy.COORDINATOR_ONLY
             ),
             WorkflowNodeSpec(
-                nodeId = "qr_decode",
-                title = "QR / Barcode Decoder",
-                taskType = TaskTypes.QR_BARCODE,
-                executionPolicy = ExecutionPolicy.ELIGIBLE_WORKERS
-            ),
-            WorkflowNodeSpec(
                 nodeId = "ocr_text",
                 title = "OCR Text Extraction",
                 taskType = TaskTypes.OCR_MLKIT,
                 executionPolicy = ExecutionPolicy.ELIGIBLE_WORKERS
+            ),
+            WorkflowNodeSpec(
+                nodeId = "text_clean",
+                title = "Text Normalization",
+                taskType = TaskTypes.TEXT_NORMALIZE,
+                executionPolicy = ExecutionPolicy.COORDINATOR_ONLY
             )
         ),
         edges = listOf(
-            WorkflowEdge(fromNodeId = "normalize_prep", toNodeId = "qr_decode"),
-            WorkflowEdge(fromNodeId = "normalize_prep", toNodeId = "ocr_text")
+            WorkflowEdge(fromNodeId = "normalize_prep", toNodeId = "ocr_text"),
+            WorkflowEdge(fromNodeId = "ocr_text", toNodeId = "text_clean")
         )
     )
 

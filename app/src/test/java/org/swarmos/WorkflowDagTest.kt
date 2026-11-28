@@ -80,7 +80,7 @@ class WorkflowDagTest {
             description = "Has duplicate node ID",
             nodes = listOf(
                 WorkflowNodeSpec("node_x", "Node 1", TaskTypes.OCR_MLKIT),
-                WorkflowNodeSpec("node_x", "Node 2", TaskTypes.QR_BARCODE)
+                WorkflowNodeSpec("node_x", "Node 2", TaskTypes.TEXT_NORMALIZE)
             ),
             edges = emptyList()
         )
@@ -128,7 +128,7 @@ class WorkflowDagTest {
         assertEquals(3, order!!.size)
         // normalize_prep must be index 0
         assertEquals("normalize_prep", order[0])
-        assertTrue(order.contains("qr_decode"))
+        assertTrue(order.contains("text_clean"))
         assertTrue(order.contains("ocr_text"))
     }
 

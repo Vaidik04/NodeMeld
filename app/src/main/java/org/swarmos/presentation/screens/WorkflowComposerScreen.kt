@@ -63,7 +63,7 @@ import org.swarmos.domain.model.WorkflowEdge
 import org.swarmos.domain.model.WorkflowNodeSpec
 import org.swarmos.domain.workflow.ValidationResult
 import org.swarmos.domain.workflow.WorkflowValidator
-import org.swarmos.presentation.components.CyberCard
+import org.swarmos.presentation.components.SwarmCard
 import org.swarmos.presentation.components.SectionHeader
 import org.swarmos.presentation.components.SwarmBadge
 import org.swarmos.presentation.theme.swarmColors
@@ -100,9 +100,8 @@ fun WorkflowComposerScreen(
     val availableTaskTypes = listOf(
         Pair(TaskTypes.IMAGE_NORMALIZE, "Image Normalization (EXIF & Scale)"),
         Pair(TaskTypes.OCR_MLKIT, "Bundled ML Kit Text OCR"),
-        Pair(TaskTypes.QR_BARCODE, "On-Device QR / Barcode Scan"),
-        Pair(TaskTypes.TEXT_NORMALIZE, "Text Normalization & Canonicalization"),
-        Pair(TaskTypes.PATTERN_REDACT, "PII Pattern Redaction Preview")
+        Pair(TaskTypes.TEXT_NORMALIZE, "Text Normalization"),
+        Pair(TaskTypes.PATTERN_REDACT, "Pattern Redaction")
     )
 
     var addStageMenuExpanded by remember { mutableStateOf(false) }
@@ -180,7 +179,7 @@ fun WorkflowComposerScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Pipeline Info
-            CyberCard(
+            SwarmCard(
                 borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
             ) {
                 Text(
