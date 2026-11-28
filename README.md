@@ -87,13 +87,17 @@ Consult [`docs/SIGNED_RELEASE_GUIDE.md`](docs/SIGNED_RELEASE_GUIDE.md) for gener
 
 ---
 
-## 6. Comprehensive Documentation
+## 6. Documentation
 
-- [Architecture Decision Records (ADRs)](docs/ARCHITECTURE_DECISIONS.md)
+- [System Architecture](docs/ARCHITECTURE.md)
+- [Architecture Decision Records](docs/ADR/ADR-001-primary-transport.md)
 - [Threat Model & Security Controls](docs/THREAT_MODEL.md)
-- [Protocol Specification & Error Codes](docs/PROTOCOL_SPEC.md)
-- [Test Plan & Verification Runbook](docs/TEST_PLAN_AND_RUNBOOK.md)
-- [Google Play Store Policy Checklist](docs/PLAY_STORE_CHECKLIST.md)
+- [Wire Protocol Specification](docs/PROTOCOL.md)
+- [Physical Device Tests](docs/PHYSICAL_DEVICE_TESTS.md)
+- [Workflow DAG Engine](docs/WORKFLOW_DAG.md)
+- [Digital Twin Simulator](docs/SIMULATOR.md)
+- [Benchmark Methodology](docs/BENCHMARK_METHODOLOGY.md)
+- [Google Play Store Checklist](docs/PLAY_STORE_CHECKLIST.md)
 - [Signed Release Guide](docs/SIGNED_RELEASE_GUIDE.md)
-- [Living Build Status](docs/BUILD_STATUS.md)
+- [Build & Verification Status](docs/BUILD_STATUS.md)
 - [Privacy Policy](docs/PRIVACY_POLICY.md)
