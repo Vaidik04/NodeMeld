@@ -4,13 +4,13 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-// Primary Brand Colors (Cyber-Edge Distributed Computing Theme)
-val ElectricCyan = Color(0xFF38BDF8)
+// Primary Brand Colors (Primary Brand Palette)
+val BrandCyan = Color(0xFF38BDF8)
 val DarkCyan = Color(0xFF0284C7)
 val DeepCyan = Color(0xFF0C4A6E)
 val LightCyan = Color(0xFFBAE6FD)
 
-val CyberIndigo = Color(0xFF818CF8)
+val BrandIndigo = Color(0xFF818CF8)
 val DarkIndigo = Color(0xFF4F46E5)
 val DeepIndigo = Color(0xFF312E81)
 val LightIndigo = Color(0xFFC7D2FE)
@@ -60,16 +60,16 @@ val SlateTextMutedLight = Color(0xFF94A3B8)
 data class SwarmExtendedColors(
     val statusQueued: Color = Color(0xFF94A3B8),
     val statusOffered: Color = AmberWarning,
-    val statusRunning: Color = ElectricCyan,
+    val statusRunning: Color = BrandCyan,
     val statusSucceeded: Color = EmeraldSuccess,
     val statusFailed: Color = RoseError,
     val statusSimulated: Color = VioletSimulated,
     val airgapSecured: Color = EmeraldSuccess,
     val airgapWarning: Color = AmberWarning,
-    val verifiedBadge: Color = ElectricCyan,
-    val cardGlow: Color = ElectricCyan.copy(alpha = 0.15f),
+    val verifiedBadge: Color = BrandCyan,
+    val cardGlow: Color = BrandCyan.copy(alpha = 0.15f),
     val codeBackground: Color = Color(0xFF0F172A),
-    val codeText: Color = ElectricCyan
+    val codeText: Color = BrandCyan
 )
 
 val LocalSwarmColors = staticCompositionLocalOf { SwarmExtendedColors() }

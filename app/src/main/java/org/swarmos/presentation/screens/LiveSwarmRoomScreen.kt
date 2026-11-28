@@ -206,7 +206,7 @@ fun LiveSwarmRoomScreen(
                     modifier = Modifier.height(180.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(connectedPeers) { peer ->
+                    items(connectedPeers, key = { it.peerId }) { peer ->
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(14.dp),
@@ -292,7 +292,7 @@ fun LiveSwarmRoomScreen(
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                items(sessionEvents.reversed()) { event ->
+                items(sessionEvents.reversed(), key = { it.id }) { event ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),

@@ -112,7 +112,7 @@ fun TaskQueueScreen(
                 }
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(tasks) { task ->
+                    items(tasks, key = { it.taskId }) { task ->
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),

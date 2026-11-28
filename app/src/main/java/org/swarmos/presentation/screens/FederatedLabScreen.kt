@@ -42,7 +42,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.swarmos.data.local.FederatedRoundEntity
-import org.swarmos.presentation.components.CyberCard
+import org.swarmos.presentation.components.SwarmCard
 import org.swarmos.presentation.components.SectionHeader
 import org.swarmos.presentation.components.SwarmBadge
 import org.swarmos.presentation.theme.swarmColors
@@ -96,7 +96,7 @@ fun FederatedLabScreen(
         ) {
             // Privacy Disclaimer Banner
             item {
-                CyberCard(
+                SwarmCard(
                     borderColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.4f),
                     containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
                 ) {
@@ -184,7 +184,7 @@ fun FederatedLabScreen(
                     )
                 }
 
-                items(roundsHistory.sortedByDescending { it.roundNumber }) { round ->
+                items(roundsHistory.sortedByDescending { it.roundNumber }, key = { it.roundNumber }) { round ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),

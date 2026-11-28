@@ -13,11 +13,11 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
-    primary = ElectricCyan,
+    primary = BrandCyan,
     onPrimary = SlateBackgroundDark,
     primaryContainer = DeepCyan,
     onPrimaryContainer = LightCyan,
-    secondary = CyberIndigo,
+    secondary = BrandIndigo,
     onSecondary = SlateBackgroundDark,
     secondaryContainer = DeepIndigo,
     onSecondaryContainer = LightIndigo,
@@ -80,16 +80,16 @@ fun SwarmOSTheme(
         SwarmExtendedColors(
             statusQueued = SlateTextMutedDark,
             statusOffered = AmberWarning,
-            statusRunning = ElectricCyan,
+            statusRunning = BrandCyan,
             statusSucceeded = EmeraldSuccess,
             statusFailed = RoseError,
             statusSimulated = VioletSimulated,
             airgapSecured = EmeraldSuccess,
             airgapWarning = AmberWarning,
-            verifiedBadge = ElectricCyan,
-            cardGlow = ElectricCyan.copy(alpha = 0.12f),
+            verifiedBadge = BrandCyan,
+            cardGlow = BrandCyan.copy(alpha = 0.12f),
             codeBackground = SlateSurfaceVariantDark,
-            codeText = ElectricCyan
+            codeText = BrandCyan
         )
     } else {
         SwarmExtendedColors(

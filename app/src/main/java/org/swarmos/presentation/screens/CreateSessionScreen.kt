@@ -44,7 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import org.swarmos.presentation.components.CyberCard
+import org.swarmos.presentation.components.SwarmCard
 import org.swarmos.presentation.components.SectionHeader
 import org.swarmos.presentation.components.SwarmBadge
 
@@ -97,7 +97,7 @@ fun CreateSessionScreen(
         ) {
             Column {
                 // Security Notice Card
-                CyberCard(
+                SwarmCard(
                     borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
                     containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
                 ) {

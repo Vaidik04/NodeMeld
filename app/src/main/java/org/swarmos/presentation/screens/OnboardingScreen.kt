@@ -92,17 +92,12 @@ fun OnboardingScreen(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    SwarmBadge(
-                        text = "BEAST MODE",
-                        color = MaterialTheme.colorScheme.primary
-                    )
                 }
 
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "Cooperative Edge-Computing & Distributed AI",
+                    text = "Local Peer-to-Peer Document OCR",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

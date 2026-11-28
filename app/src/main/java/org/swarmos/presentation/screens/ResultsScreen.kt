@@ -202,7 +202,7 @@ fun ResultsScreen(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(results) { item ->
+                    items(results, key = { it.resultId }) { item ->
                         ResultItemCard(
                             item = item,
                             onCopy = {

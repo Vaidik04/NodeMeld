@@ -55,7 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.swarmos.domain.model.ConnectionState
-import org.swarmos.presentation.components.CyberCard
+import org.swarmos.presentation.components.SwarmCard
 import org.swarmos.presentation.components.PulseIndicator
 import org.swarmos.presentation.components.SectionHeader
 import org.swarmos.presentation.components.SwarmBadge
@@ -166,7 +166,7 @@ fun JoinDiscoverScreen(
             // State specific view
             when (connectionState) {
                 ConnectionState.CONNECTED -> {
-                    CyberCard(
+                    SwarmCard(
                         borderColor = MaterialTheme.swarmColors.statusSucceeded.copy(alpha = 0.5f),
                         containerColor = MaterialTheme.colorScheme.surface
                     ) {
@@ -262,7 +262,7 @@ fun JoinDiscoverScreen(
                         RadarScanningCard()
                     } else {
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            items(discoveredCoordinators) { coord ->
+                            items(discoveredCoordinators, key = { it.endpointId }) { coord ->
                                 Card(
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(16.dp),

@@ -56,7 +56,7 @@ import org.swarmos.data.local.WorkflowDefinitionEntity
 import org.swarmos.data.local.WorkflowRunEntity
 import org.swarmos.domain.model.WorkflowDefinition
 import org.swarmos.domain.workflow.WorkflowTemplates
-import org.swarmos.presentation.components.CyberCard
+import org.swarmos.presentation.components.SwarmCard
 import org.swarmos.presentation.components.SectionHeader
 import org.swarmos.presentation.components.SwarmBadge
 import org.swarmos.presentation.theme.swarmColors
@@ -139,7 +139,7 @@ fun WorkflowLibraryScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                CyberCard(
+                SwarmCard(
                     borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
                     containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
                 ) {
@@ -186,7 +186,7 @@ fun WorkflowLibraryScreen(
                 )
             }
 
-            items(builtInWorkflows + customWorkflows) { def ->
+            items(builtInWorkflows + customWorkflows, key = { it.workflowId }) { def ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(18.dp),
@@ -302,7 +302,7 @@ fun WorkflowLibraryScreen(
                     )
                 }
 
-                items(workflowRuns) { run ->
+                items(workflowRuns, key = { it.runId }) { run ->
                     val isSuccess = run.state == "SUCCEEDED"
                     val isRunning = run.state == "RUNNING"
                     val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())

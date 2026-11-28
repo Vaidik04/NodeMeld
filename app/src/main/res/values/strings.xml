@@ -1,8 +1,23 @@
 <resources>
     <string name="app_name">SwarmOS</string>
     <string name="notification_channel_name">SwarmOS Session</string>
-    <string name="notification_channel_desc">Active peer-to-peer cooperative intelligence session</string>
+    <string name="notification_channel_desc">Active peer-to-peer OCR session</string>
     <string name="notification_stop_action">Stop Swarm</string>
     <string name="notification_active_title">SwarmOS Active</string>
-    <string name="notification_active_content">Cooperative peer session is running</string>
+    <string name="notification_active_content">Peer-to-peer task session is running</string>
+
+    <!-- Navigation -->
+    <string name="nav_swarm">Swarm</string>
+    <string name="nav_results">Results</string>
+    <string name="nav_pipelines">Pipelines</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Actions & Dialogs -->
+    <string name="action_back">Back</string>
+    <string name="action_reject">Reject</string>
+    <string name="action_accept_match">Digits Match &amp; Connect</string>
+    <string name="dialog_ukey2_title">Mutual Key Verification</string>
+    <string name="dialog_ukey2_body">Confirm this pairing code matches the exact digits shown on the other device:</string>
+    <string name="dialog_ukey2_warning">UKEY2 Handshake • Reject if digits differ.</string>
+    <string name="permission_required_msg">Bluetooth and Nearby Wi-Fi permissions are required for local peer discovery.</string>
 </resources>

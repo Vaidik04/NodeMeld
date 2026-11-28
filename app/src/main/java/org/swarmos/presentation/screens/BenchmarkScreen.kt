@@ -39,7 +39,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.swarmos.data.local.BenchmarkRunEntity
-import org.swarmos.presentation.components.CyberCard
+import org.swarmos.presentation.components.SwarmCard
 import org.swarmos.presentation.components.MetricStatCard
 import org.swarmos.presentation.components.SectionHeader
 import org.swarmos.presentation.components.SwarmBadge
@@ -107,7 +107,7 @@ fun BenchmarkScreen(
                 .padding(horizontal = 20.dp, vertical = 8.dp)
         ) {
             // Science & Honesty Note
-            CyberCard(
+            SwarmCard(
                 borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
             ) {
@@ -221,7 +221,7 @@ fun BenchmarkScreen(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    items(benchmarks) { item ->
+                    items(benchmarks, key = { it.runId }) { item ->
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),

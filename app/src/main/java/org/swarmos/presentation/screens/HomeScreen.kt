@@ -47,7 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.swarmos.presentation.components.AirgapStatusBanner
-import org.swarmos.presentation.components.CyberCard
+import org.swarmos.presentation.components.SwarmCard
 import org.swarmos.presentation.components.PulseIndicator
 import org.swarmos.presentation.components.SectionHeader
 import org.swarmos.presentation.components.SwarmBadge
@@ -58,6 +58,9 @@ fun HomeScreen(
     deviceAlias: String,
     totalResultsCount: Int,
     hasActiveSession: Boolean = false,
+    isAirgapped: Boolean = true,
+    appVersion: String = "1.0.0",
+    transportLabel: String = "Nearby Connections",
     onCreateSwarmClick: () -> Unit,
     onJoinSwarmClick: () -> Unit,
     onReturnToRoomClick: () -> Unit = {},
@@ -115,7 +118,7 @@ fun HomeScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             SwarmBadge(
-                                text = "v1.1",
+                                text = "v$appVersion",
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -168,7 +171,7 @@ fun HomeScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             // Air-Gap Status
-            AirgapStatusBanner(isAirgapped = true)
+            AirgapStatusBanner(isAirgapped = isAirgapped)
 
             // Active Session Alert Card (if session running)
             if (hasActiveSession) {
@@ -417,7 +420,7 @@ fun HomeScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            CyberCard(
+            SwarmCard(
                 borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
             ) {
                 CapabilityRow(
@@ -427,7 +430,7 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(12.dp))
                 CapabilityRow(
                     label = "Transport Protocol",
-                    value = "Google Nearby Connections (P2P Cluster)"
+                    value = transportLabel
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 CapabilityRow(

@@ -249,7 +249,7 @@ fun DigitalTwinScreen(
                     )
                 }
 
-                items(simulationHistory) { sim ->
+                items(simulationHistory, key = { it.runId }) { sim ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),

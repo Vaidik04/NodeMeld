@@ -90,10 +90,10 @@ fun SwarmBadge(
 }
 
 /**
- * Modern cyber-edge surface card with clean borders and subtle depth.
+ * Outlined surface card with clean borders and subtle depth.
  */
 @Composable
-fun CyberCard(
+fun SwarmCard(
     modifier: Modifier = Modifier,
     borderColor: Color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
     containerColor: Color = MaterialTheme.colorScheme.surface,

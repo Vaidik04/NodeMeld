@@ -50,7 +50,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import org.swarmos.presentation.components.CyberCard
+import org.swarmos.presentation.components.SwarmCard
 import org.swarmos.presentation.components.SectionHeader
 import org.swarmos.presentation.components.SwarmBadge
 
@@ -108,7 +108,7 @@ fun BatchCreationScreen(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 // Info Card
-                CyberCard(
+                SwarmCard(
                     borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
                     containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
                 ) {
