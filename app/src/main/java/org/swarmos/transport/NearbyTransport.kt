@@ -15,9 +15,9 @@ import com.google.android.gms.nearby.connection.Payload
 import com.google.android.gms.nearby.connection.PayloadCallback
 import com.google.android.gms.nearby.connection.PayloadTransferUpdate
 import com.google.android.gms.nearby.connection.Strategy
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.swarmos.domain.model.SwarmRole
 import org.swarmos.security.SafeLogger
@@ -106,8 +106,8 @@ class NearbyConnectionsTransport(
         val STRATEGY: Strategy = Strategy.P2P_CLUSTER
     }
 
-    private val eventChannel = Channel<TransportEvent>(capacity = Channel.BUFFERED)
-    override val events: Flow<TransportEvent> = eventChannel.receiveAsFlow()
+    private val eventChannel = MutableSharedFlow<TransportEvent>(extraBufferCapacity = 64)
+    override val events: Flow<TransportEvent> = eventChannel.asSharedFlow()
 
     // Map to hold incoming file payloads as they transfer
     private val incomingFilePayloads = mutableMapOf<Long, Payload>()
@@ -115,7 +115,7 @@ class NearbyConnectionsTransport(
     private val connectionLifecycleCallback = object : ConnectionLifecycleCallback() {
         override fun onConnectionInitiated(endpointId: String, info: ConnectionInfo) {
             SafeLogger.i("NearbyTransport", "conn_initiated", "endpoint=$endpointId")
-            eventChannel.trySend(
+            eventChannel.tryEmit(
                 TransportEvent.ConnectionInitiated(
                     endpointId = endpointId,
                     endpointName = info.endpointName,
@@ -127,7 +127,7 @@ class NearbyConnectionsTransport(
 
         override fun onConnectionResult(endpointId: String, resolution: ConnectionResolution) {
             SafeLogger.i("NearbyTransport", "conn_result", "endpoint=$endpointId, code=${resolution.status.statusCode}")
-            eventChannel.trySend(
+            eventChannel.tryEmit(
                 TransportEvent.ConnectionResult(
                     endpointId = endpointId,
                     statusCode = resolution.status.statusCode
@@ -137,7 +137,7 @@ class NearbyConnectionsTransport(
 
         override fun onDisconnected(endpointId: String) {
             SafeLogger.i("NearbyTransport", "conn_disconnected", "endpoint=$endpointId")
-            eventChannel.trySend(TransportEvent.Disconnected(endpointId))
+            eventChannel.tryEmit(TransportEvent.Disconnected(endpointId))
         }
     }
 
@@ -147,7 +147,7 @@ class NearbyConnectionsTransport(
                 Payload.Type.BYTES -> {
                     val bytes = payload.asBytes()
                     SafeLogger.i("NearbyTransport", "bytes_received", "endpoint=$endpointId, id=${payload.id}, size=${bytes?.size}")
-                    eventChannel.trySend(
+                    eventChannel.tryEmit(
                         TransportEvent.PayloadReceived(
                             endpointId = endpointId,
                             payloadId = payload.id,
@@ -168,7 +168,7 @@ class NearbyConnectionsTransport(
         }
 
         override fun onPayloadTransferUpdate(endpointId: String, update: PayloadTransferUpdate) {
-            eventChannel.trySend(
+            eventChannel.tryEmit(
                 TransportEvent.PayloadTransferStatus(
                     endpointId = endpointId,
                     payloadId = update.payloadId,
@@ -203,7 +203,7 @@ class NearbyConnectionsTransport(
                     }
                     SafeLogger.i("NearbyTransport", "file_received_success", "endpoint=$endpointId, id=${payload.id}")
                     if (javaFile != null) {
-                        eventChannel.trySend(
+                        eventChannel.tryEmit(
                             TransportEvent.PayloadReceived(
                                 endpointId = endpointId,
                                 payloadId = payload.id,
@@ -247,7 +247,7 @@ class NearbyConnectionsTransport(
             object : EndpointDiscoveryCallback() {
                 override fun onEndpointFound(endpointId: String, info: DiscoveredEndpointInfo) {
                     SafeLogger.i("NearbyTransport", "endpoint_found", "endpoint=$endpointId, name=${info.endpointName}")
-                    eventChannel.trySend(
+                    eventChannel.tryEmit(
                         TransportEvent.EndpointFound(
                             endpointId = endpointId,
                             endpointName = info.endpointName,
@@ -258,7 +258,7 @@ class NearbyConnectionsTransport(
 
                 override fun onEndpointLost(endpointId: String) {
                     SafeLogger.i("NearbyTransport", "endpoint_lost", "endpoint=$endpointId")
-                    eventChannel.trySend(TransportEvent.EndpointLost(endpointId))
+                    eventChannel.tryEmit(TransportEvent.EndpointLost(endpointId))
                 }
             },
             options

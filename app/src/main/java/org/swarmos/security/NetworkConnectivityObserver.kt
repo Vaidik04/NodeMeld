@@ -43,7 +43,11 @@ class NetworkConnectivityObserver(private val context: Context) {
             }
         }
 
-        connectivityManager.registerDefaultNetworkCallback(callback)
+        try {
+            connectivityManager.registerDefaultNetworkCallback(callback)
+        } catch (_: Exception) {
+            trySend(true)
+        }
         awaitClose {
             try {
                 connectivityManager.unregisterNetworkCallback(callback)

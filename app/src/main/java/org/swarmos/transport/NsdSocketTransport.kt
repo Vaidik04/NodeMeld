@@ -10,9 +10,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -137,8 +137,8 @@ class NsdSocketTransport(
     }
 
     private val transportScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val eventChannel = Channel<TransportEvent>(capacity = Channel.BUFFERED)
-    override val events: Flow<TransportEvent> = eventChannel.receiveAsFlow()
+    private val eventChannel = MutableSharedFlow<TransportEvent>(extraBufferCapacity = 64)
+    override val events: Flow<TransportEvent> = eventChannel.asSharedFlow()
 
     private val nsdManager: NsdManager? by lazy {
         context.getSystemService(Context.NSD_SERVICE) as? NsdManager
@@ -285,7 +285,7 @@ class NsdSocketTransport(
                 override fun onServiceLost(serviceInfo: NsdServiceInfo) {
                     SafeLogger.i(TAG, "nsd_service_lost: ${serviceInfo.serviceName}")
                     val endpointId = serviceInfo.serviceName
-                    eventChannel.trySend(TransportEvent.EndpointLost(endpointId))
+                    eventChannel.tryEmit(TransportEvent.EndpointLost(endpointId))
                 }
             }
 
@@ -330,7 +330,7 @@ class NsdSocketTransport(
                     val endpointName = resolvedInfo.serviceName
 
                     SafeLogger.i(TAG, "resolved: $endpointName -> $endpointId")
-                    eventChannel.trySend(
+                    eventChannel.tryEmit(
                         TransportEvent.EndpointFound(
                             endpointId = endpointId,
                             endpointName = endpointName,
@@ -379,7 +379,7 @@ class NsdSocketTransport(
             val acceptFrame = NsdFrame(NsdFrame.TYPE_ACCEPT, 0L, byteArrayOf(1))
             NsdFrameCodec.writeFrame(acceptFrame, conn.socket.getOutputStream())
 
-            eventChannel.trySend(
+            eventChannel.tryEmit(
                 TransportEvent.ConnectionResult(
                     endpointId = endpointId,
                     statusCode = ConnectionsStatusCodes.STATUS_OK
@@ -416,7 +416,7 @@ class NsdSocketTransport(
                 conn.socket.close()
                 conn.job.cancel()
             } catch (ignored: Exception) {}
-            eventChannel.trySend(TransportEvent.Disconnected(endpointId))
+            eventChannel.tryEmit(TransportEvent.Disconnected(endpointId))
         }
     }
 
@@ -439,7 +439,7 @@ class NsdSocketTransport(
             val frame = NsdFrame(NsdFrame.TYPE_BYTES, payloadId, wireBytes)
             NsdFrameCodec.writeFrame(frame, conn.socket.getOutputStream())
 
-            eventChannel.trySend(
+            eventChannel.tryEmit(
                 TransportEvent.PayloadTransferStatus(
                     endpointId = endpointId,
                     payloadId = payloadId,
@@ -467,7 +467,7 @@ class NsdSocketTransport(
             val frame = NsdFrame(NsdFrame.TYPE_FILE, payloadId, wireBytes)
             NsdFrameCodec.writeFrame(frame, conn.socket.getOutputStream())
 
-            eventChannel.trySend(
+            eventChannel.tryEmit(
                 TransportEvent.PayloadTransferStatus(
                     endpointId = endpointId,
                     payloadId = payloadId,
@@ -529,7 +529,7 @@ class NsdSocketTransport(
                         } else {
                             String.format("%06d", Math.abs(endpointId.hashCode() % 1_000_000))
                         }
-                        eventChannel.trySend(
+                        eventChannel.tryEmit(
                             TransportEvent.ConnectionInitiated(
                                 endpointId = endpointId,
                                 endpointName = remoteName,
@@ -543,7 +543,7 @@ class NsdSocketTransport(
                         val conn = activeConnections[endpointId]
                         val sasDigits = conn?.crypto?.establishSession(peerPubKey)
                             ?: String.format("%06d", Math.abs(endpointId.hashCode() % 1_000_000))
-                        eventChannel.trySend(
+                        eventChannel.tryEmit(
                             TransportEvent.ConnectionInitiated(
                                 endpointId = endpointId,
                                 endpointName = remoteName,
@@ -553,7 +553,7 @@ class NsdSocketTransport(
                         )
                     }
                     NsdFrame.TYPE_ACCEPT -> {
-                        eventChannel.trySend(
+                        eventChannel.tryEmit(
                             TransportEvent.ConnectionResult(
                                 endpointId = endpointId,
                                 statusCode = ConnectionsStatusCodes.STATUS_OK
@@ -561,7 +561,7 @@ class NsdSocketTransport(
                         )
                     }
                     NsdFrame.TYPE_REJECT -> {
-                        eventChannel.trySend(
+                        eventChannel.tryEmit(
                             TransportEvent.ConnectionResult(
                                 endpointId = endpointId,
                                 statusCode = ConnectionsStatusCodes.STATUS_CONNECTION_REJECTED
@@ -576,7 +576,7 @@ class NsdSocketTransport(
                         } else {
                             frame.data
                         }
-                        eventChannel.trySend(
+                        eventChannel.tryEmit(
                             TransportEvent.PayloadReceived(
                                 endpointId = endpointId,
                                 payloadId = frame.payloadId,
@@ -595,7 +595,7 @@ class NsdSocketTransport(
                         }
                         val tempFile = File(context.cacheDir, "nsd_file_${frame.payloadId}.tmp")
                         FileOutputStream(tempFile).use { it.write(plainBytes) }
-                        eventChannel.trySend(
+                        eventChannel.tryEmit(
                             TransportEvent.PayloadReceived(
                                 endpointId = endpointId,
                                 payloadId = frame.payloadId,
@@ -617,7 +617,7 @@ class NsdSocketTransport(
                 socket.close()
             } catch (ignored: Exception) {}
             activeConnections.remove(endpointId)
-            eventChannel.trySend(TransportEvent.Disconnected(endpointId))
+            eventChannel.tryEmit(TransportEvent.Disconnected(endpointId))
         }
     }
 }

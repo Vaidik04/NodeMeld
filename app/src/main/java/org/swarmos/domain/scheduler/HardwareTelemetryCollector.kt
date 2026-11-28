@@ -18,51 +18,59 @@ class HardwareTelemetryCollector(
 ) {
 
     fun readBatterySnapshot(): RawBatteryMetrics {
-        val batteryIntent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-        val level = batteryIntent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
-        val scale = batteryIntent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
-        val batteryPct = if (level >= 0 && scale > 0) ((level * 100f) / scale).toInt() else 100
+        return try {
+            val batteryIntent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            val level = batteryIntent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+            val scale = batteryIntent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+            val batteryPct = if (level >= 0 && scale > 0) ((level * 100f) / scale).toInt() else 100
 
-        val status = batteryIntent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
-        val isCharging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
-            status == BatteryManager.BATTERY_STATUS_FULL
+            val status = batteryIntent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+            val isCharging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
+                status == BatteryManager.BATTERY_STATUS_FULL
 
-        val tempTenthsC = batteryIntent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 250) ?: 250
-        val voltageMv = batteryIntent?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 3800) ?: 3800
+            val tempTenthsC = batteryIntent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 250) ?: 250
+            val voltageMv = batteryIntent?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 3800) ?: 3800
 
-        val batteryManager = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
-        val currentMicroAmps = batteryManager?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW) ?: 0
+            val batteryManager = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
+            val currentMicroAmps = batteryManager?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW) ?: 0
 
-        return RawBatteryMetrics(
-            batteryPct = batteryPct.coerceIn(0, 100),
-            isCharging = isCharging,
-            temperatureCelsius = tempTenthsC / 10.0,
-            voltageMv = voltageMv,
-            currentMicroAmps = currentMicroAmps
-        )
+            RawBatteryMetrics(
+                batteryPct = batteryPct.coerceIn(0, 100),
+                isCharging = isCharging,
+                temperatureCelsius = tempTenthsC / 10.0,
+                voltageMv = voltageMv,
+                currentMicroAmps = currentMicroAmps
+            )
+        } catch (_: Exception) {
+            RawBatteryMetrics(100, false, 25.0, 3800, 0)
+        }
     }
 
     fun readThermalState(): ThermalState {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
-            return when (powerManager?.currentThermalStatus) {
-                PowerManager.THERMAL_STATUS_NONE -> ThermalState.NORMAL
-                PowerManager.THERMAL_STATUS_LIGHT -> ThermalState.LIGHT
-                PowerManager.THERMAL_STATUS_MODERATE -> ThermalState.MODERATE
-                PowerManager.THERMAL_STATUS_SEVERE -> ThermalState.SEVERE
-                PowerManager.THERMAL_STATUS_CRITICAL,
-                PowerManager.THERMAL_STATUS_EMERGENCY,
-                PowerManager.THERMAL_STATUS_SHUTDOWN -> ThermalState.CRITICAL
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+                return when (powerManager?.currentThermalStatus) {
+                    PowerManager.THERMAL_STATUS_NONE -> ThermalState.NORMAL
+                    PowerManager.THERMAL_STATUS_LIGHT -> ThermalState.LIGHT
+                    PowerManager.THERMAL_STATUS_MODERATE -> ThermalState.MODERATE
+                    PowerManager.THERMAL_STATUS_SEVERE -> ThermalState.SEVERE
+                    PowerManager.THERMAL_STATUS_CRITICAL,
+                    PowerManager.THERMAL_STATUS_EMERGENCY,
+                    PowerManager.THERMAL_STATUS_SHUTDOWN -> ThermalState.CRITICAL
+                    else -> ThermalState.NORMAL
+                }
+            }
+            val battery = readBatterySnapshot()
+            when {
+                battery.temperatureCelsius >= 46.0 -> ThermalState.CRITICAL
+                battery.temperatureCelsius >= 42.0 -> ThermalState.SEVERE
+                battery.temperatureCelsius >= 38.5 -> ThermalState.MODERATE
+                battery.temperatureCelsius >= 35.0 -> ThermalState.LIGHT
                 else -> ThermalState.NORMAL
             }
-        }
-        val battery = readBatterySnapshot()
-        return when {
-            battery.temperatureCelsius >= 46.0 -> ThermalState.CRITICAL
-            battery.temperatureCelsius >= 42.0 -> ThermalState.SEVERE
-            battery.temperatureCelsius >= 38.5 -> ThermalState.MODERATE
-            battery.temperatureCelsius >= 35.0 -> ThermalState.LIGHT
-            else -> ThermalState.NORMAL
+        } catch (_: Exception) {
+            ThermalState.NORMAL
         }
     }
 

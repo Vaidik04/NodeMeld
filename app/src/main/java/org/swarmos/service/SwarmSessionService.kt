@@ -7,11 +7,13 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
 import org.swarmos.R
 import org.swarmos.presentation.MainActivity
 import org.swarmos.security.SafeLogger
@@ -75,12 +77,26 @@ class SwarmSessionService : Service() {
                 return START_NOT_STICKY
             }
             ACTION_START -> {
-                wakeLock?.acquire(30 * 60 * 1000L) // 30 mins max safety
-                if (wifiLock?.isHeld == false) {
-                    wifiLock?.acquire()
+                try {
+                    if (wakeLock?.isHeld == false) {
+                        wakeLock?.acquire(30 * 60 * 1000L)
+                    }
+                    if (wifiLock?.isHeld == false) {
+                        wifiLock?.acquire()
+                    }
+                } catch (e: Exception) {
+                    SafeLogger.w("SwarmSessionService", "lock_acquire_failed: ${e.message}")
                 }
                 val notification = buildNotification()
-                startForeground(NOTIFICATION_ID, notification)
+                try {
+                    val fgsType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+                    } else 0
+                    ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, fgsType)
+                } catch (e: Exception) {
+                    SafeLogger.e("SwarmSessionService", "start_foreground_failed", e)
+                    stopSelf()
+                }
             }
         }
         return START_NOT_STICKY
@@ -88,11 +104,10 @@ class SwarmSessionService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
-        if (wakeLock?.isHeld == true) {
-            wakeLock?.release()
-        }
-        if (wifiLock?.isHeld == true) {
-            wifiLock?.release()
+        try {
+            if (wakeLock?.isHeld == true) wakeLock?.release()
+            if (wifiLock?.isHeld == true) wifiLock?.release()
+        } catch (_: Exception) {
         }
         SafeLogger.i("SwarmSessionService", "service_destroyed")
     }

@@ -120,7 +120,11 @@ class CoordinatorEngine(
         eventConsumerJob?.cancel()
         eventConsumerJob = scope.launch(Dispatchers.IO) {
             transport.events.collect { event ->
-                handleTransportEvent(event)
+                try {
+                    handleTransportEvent(event)
+                } catch (e: Exception) {
+                    SafeLogger.w("CoordinatorEngine", "event_handle_error: ${e.message}")
+                }
             }
         }
     }
@@ -317,23 +321,26 @@ class CoordinatorEngine(
         schedulerLoopJob = scope.launch(Dispatchers.IO) {
             while (isActive) {
                 val sessionId = activeSessionId ?: break
-                val queuedTasks = database.taskDao().getTasksByState(sessionId, TaskState.QUEUED.name)
+                try {
+                    val queuedTasks = database.taskDao().getTasksByState(sessionId, TaskState.QUEUED.name)
 
-                for (taskEntity in queuedTasks) {
-                    val domainTask = taskEntityToDomain(taskEntity)
-                    val candidates = _connectedPeers.value.values.toList()
+                    for (taskEntity in queuedTasks) {
+                        val domainTask = taskEntityToDomain(taskEntity)
+                        val candidates = _connectedPeers.value.values.toList()
 
-                    val decision = scheduler.selectWorker(candidates, domainTask, rotationCursor)
-                    if (decision != null && decision.selectedPeer != null && !decision.preferLocal) {
-                        rotationCursor = decision.updatedCursor
-                        dispatchTaskOffer(domainTask, decision.selectedPeer, decision.rationale)
-                    } else if (includeCoordinatorAsWorker) {
-                        val localHealth = telemetryCollector.evaluateCurrentHealth(1)
-                        if (!localHealth.shouldPause) {
-                            // Process locally on coordinator (either no eligible peers or cost-aware break-even prefers local)
-                            executeTaskLocally(domainTask)
+                        val decision = scheduler.selectWorker(candidates, domainTask, rotationCursor)
+                        if (decision != null && decision.selectedPeer != null && !decision.preferLocal) {
+                            rotationCursor = decision.updatedCursor
+                            dispatchTaskOffer(domainTask, decision.selectedPeer, decision.rationale)
+                        } else if (includeCoordinatorAsWorker) {
+                            val localHealth = telemetryCollector.evaluateCurrentHealth(1)
+                            if (!localHealth.shouldPause) {
+                                executeTaskLocally(domainTask)
+                            }
                         }
                     }
+                } catch (e: Exception) {
+                    SafeLogger.w("CoordinatorEngine", "scheduler_loop_error: ${e.message}")
                 }
                 delay(1000)
             }
