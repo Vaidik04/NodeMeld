@@ -11,8 +11,7 @@ enum class SchedulerStrategy {
 }
 
 /**
- * Deterministic, explainable Scheduler Policy.
- * Supports Round-Robin, Least In-Flight, and Break-Even Cost-Aware estimation.
+ * Selects eligible workers using round-robin, least in-flight, or transfer-cost heuristics.
  */
 class SchedulerPolicy(
     private val estimatedWirelessBandwidthBps: Long = 1_500_000L, // ~1.5 MB/s P2P cluster transfer

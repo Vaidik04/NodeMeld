@@ -51,8 +51,7 @@ sealed interface ConsensusOutcome {
 }
 
 /**
- * Verifies deterministic computational consensus across independent swarm peers.
- * Enforces tamper-evidence and prevents duplicate/faulty results from poisoning the Room database.
+ * Compares SHA-256 outputs across worker replicas before committing results.
  */
 class ConsensusVerificationEngine(
     private val consensusRequired: Boolean = true

@@ -80,13 +80,14 @@ fun WorkflowLibraryScreen(
         WorkflowTemplates.MEDIA_TRIAGE
     )
 
+    val jsonFormat = remember { kotlinx.serialization.json.Json { ignoreUnknownKeys = true } }
     val customWorkflows = remember(workflowDefinitions) {
         workflowDefinitions.filter {
             it.workflowId != WorkflowTemplates.DOCUMENT_INTELLIGENCE.workflowId &&
             it.workflowId != WorkflowTemplates.MEDIA_TRIAGE.workflowId
         }.mapNotNull { entity ->
             try {
-                kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.decodeFromString<WorkflowDefinition>(entity.serializedJson)
+                jsonFormat.decodeFromString<WorkflowDefinition>(entity.serializedJson)
             } catch (e: Exception) { null }
         }
     }

@@ -14,8 +14,8 @@ data class ClientModelUpdate(
 )
 
 /**
- * Educational Federated Learning Engine using transparent Federated Averaging (FedAvg).
- * Discloses clearly that vanilla FedAvg does not guarantee differential privacy.
+ * Federated averaging (FedAvg) aggregator with optional DP-SGD norm clipping/noise
+ * and pairwise additive SecAgg masking.
  */
 class FederatedLearningEngine(
     private val featureDimension: Int = 4

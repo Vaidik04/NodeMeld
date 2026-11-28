@@ -77,8 +77,7 @@ class ExecutorRegistry {
 }
 
 /**
- * Real Bundled ML Kit Text Recognition Executor.
- * Performs deterministic, on-device OCR using bundled ML Kit models without cloud or download dependencies.
+ * On-device OCR executor backed by bundled ML Kit text recognition.
  */
 class MlKitOcrExecutor(
     private val context: Context
