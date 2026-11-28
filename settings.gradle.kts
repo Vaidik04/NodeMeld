@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "SwarmOS"
+rootProject.name = "NodeMeld"
 include(":app")

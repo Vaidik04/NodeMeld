@@ -62,7 +62,7 @@ val MaterialTheme.swarmColors: SwarmExtendedColors
     get() = LocalSwarmColors.current
 
 @Composable
-fun SwarmOSTheme(
+fun NodeMeldTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit

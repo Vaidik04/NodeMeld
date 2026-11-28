@@ -11,7 +11,7 @@ class OcrQualityMetricsTest {
 
     @Test
     fun `identical reference and hypothesis returns zero error rate`() {
-        val text = "SwarmOS Cooperative Edge Computing"
+        val text = "NodeMeld Cooperative Edge Computing"
         val cer = OcrQualityMetrics.calculateCer(text, text)
         val wer = OcrQualityMetrics.calculateWer(text, text)
 
@@ -51,7 +51,7 @@ class OcrQualityMetricsTest {
         assertFalse("Must not claim ground truth exists when none was provided", result.hasGroundTruth)
         assertNull("CER must not be fabricated", result.characterErrorRate)
         assertNull("WER must not be fabricated", result.wordErrorRate)
-        assertTrue(result.note.contains("omitted per SwarmOS research protocol"))
+        assertTrue(result.note.contains("omitted per NodeMeld research protocol"))
     }
 
     @Test

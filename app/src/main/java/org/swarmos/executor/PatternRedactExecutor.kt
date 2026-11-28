@@ -14,7 +14,7 @@ import java.nio.charset.StandardCharsets
 class PatternRedactExecutor : TaskExecutor {
 
     override val taskType: String = TaskTypes.PATTERN_REDACT
-    override val executorVersion: String = "SwarmOS-Redact-1.0.0"
+    override val executorVersion: String = "NodeMeld-Redact-1.0.0"
     override val supportedScripts: List<OcrScript> = listOf(OcrScript.LATIN)
 
     private val emailPattern = "[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,6}".toRegex()

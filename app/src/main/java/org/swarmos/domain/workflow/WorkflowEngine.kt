@@ -561,7 +561,7 @@ class WorkflowOrchestrator(
                     textSize = 28f
                     isAntiAlias = true
                 }
-                canvas.drawText("SwarmOS Cooperative Edge Computing", 50f, 100f, paint)
+                canvas.drawText("NodeMeld Cooperative Edge Computing", 50f, 100f, paint)
                 canvas.drawText("DAG Pipeline: Offline Document Intelligence", 50f, 160f, paint)
                 canvas.drawText("Timestamp: ${System.currentTimeMillis()}", 50f, 220f, paint)
                 canvas.drawText("Node Stage: Image Normalization & OCR Verification", 50f, 280f, paint)
@@ -575,7 +575,7 @@ class WorkflowOrchestrator(
             }
         }
         val fallback = File.createTempFile("sample_fallback_", ".txt")
-        fallback.writeText("SwarmOS Synthetic Text\nOffline Document Pipeline", Charsets.UTF_8)
+        fallback.writeText("NodeMeld Synthetic Text\nOffline Document Pipeline", Charsets.UTF_8)
         return fallback
     }
 }

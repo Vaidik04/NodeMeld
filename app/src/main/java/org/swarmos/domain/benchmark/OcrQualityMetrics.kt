@@ -27,7 +27,7 @@ Section 1: Distributed Mesh Computing across Nearby Android Phones
 Section 2: High throughput peer-to-peer wireless data transfer
 Section 3: Cryptographic integrity validation with SHA-256
 Invoice Number: #98421 - Total Amount: $4,580.00 USD
-Status: Approved by SwarmOS System Coordinator"""
+Status: Approved by NodeMeld System Coordinator"""
 
     /**
      * Computes Character Error Rate (CER) = LevenshteinDistance(ref, hyp) / length(ref)
@@ -68,7 +68,7 @@ Status: Approved by SwarmOS System Coordinator"""
                 hypothesisCharCount = hypothesis.length,
                 referenceWordCount = 0,
                 hypothesisWordCount = hypothesis.split("\\s+".toRegex()).count { it.isNotBlank() },
-                note = "No ground-truth reference provided. Accuracy metrics omitted per SwarmOS research protocol."
+                note = "No ground-truth reference provided. Accuracy metrics omitted per NodeMeld research protocol."
             )
         }
 

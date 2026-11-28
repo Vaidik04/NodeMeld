@@ -26,7 +26,7 @@ class SecureSessionCrypto {
         private const val GCM_TAG_BITS = 128
         private const val NONCE_BYTES = 12
         private const val AES_KEY_BYTES = 32
-        private val HKDF_INFO = "SwarmOS-E2EE-Session-v1".toByteArray(Charsets.UTF_8)
+        private val HKDF_INFO = "NodeMeld-E2EE-Session-v1".toByteArray(Charsets.UTF_8)
     }
 
     private val localKeyPair: KeyPair = KeyPairGenerator.getInstance("EC").apply {

@@ -288,7 +288,7 @@ class TempFileManager(private val context: Context) {
  * Strictly prevents leaking sensitive user document text, personal file paths, or auth digits.
  */
 object SafeLogger {
-    private const val TAG = "SwarmOS"
+    private const val TAG = "NodeMeld"
 
     fun d(component: String, eventCode: String, detail: String = "") {
         Log.d(TAG, "[$component] $eventCode ${detail.take(128)}")

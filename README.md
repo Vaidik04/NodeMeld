@@ -1,8 +1,8 @@
-# SwarmOS
+# NodeMeld
 
 Offline peer-to-peer task execution and document OCR across nearby Android devices.
 
-SwarmOS lets a small group of Android phones on the same Wi-Fi network or within Bluetooth/Wi-Fi Direct range share image-processing and OCR workloads without an internet connection or cloud backend. One phone acts as the coordinator and distributes tasks to nearby worker phones using leased, retry-safe jobs.
+NodeMeld lets a small group of Android phones on the same Wi-Fi network or within Bluetooth/Wi-Fi Direct range share image-processing and OCR workloads without an internet connection or cloud backend. One phone acts as the coordinator and distributes tasks to nearby worker phones using leased, retry-safe jobs.
 
 ---
 

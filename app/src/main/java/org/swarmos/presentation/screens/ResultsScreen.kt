@@ -207,7 +207,7 @@ fun ResultsScreen(
                             item = item,
                             onCopy = {
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                val clip = ClipData.newPlainText("SwarmOS OCR", item.text)
+                                val clip = ClipData.newPlainText("NodeMeld OCR", item.text)
                                 clipboard.setPrimaryClip(clip)
                                 Toast.makeText(context, "Copied text to clipboard", Toast.LENGTH_SHORT).show()
                             },

@@ -1,9 +1,9 @@
 <resources>
-    <string name="app_name">SwarmOS</string>
-    <string name="notification_channel_name">SwarmOS Session</string>
+    <string name="app_name">NodeMeld</string>
+    <string name="notification_channel_name">NodeMeld Session</string>
     <string name="notification_channel_desc">Active peer-to-peer OCR session</string>
     <string name="notification_stop_action">Stop Swarm</string>
-    <string name="notification_active_title">SwarmOS Active</string>
+    <string name="notification_active_title">NodeMeld Active</string>
     <string name="notification_active_content">Peer-to-peer task session is running</string>
 
     <!-- Navigation -->

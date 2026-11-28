@@ -201,7 +201,7 @@ class NsdSocketTransport(
 
             // Register NSD service
             val serviceInfo = NsdServiceInfo().apply {
-                serviceName = "SwarmOS-${localAlias.take(16)}"
+                serviceName = "NodeMeld-${localAlias.take(16)}"
                 serviceType = SERVICE_TYPE
                 port = boundPort
             }

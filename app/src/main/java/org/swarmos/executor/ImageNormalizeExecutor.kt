@@ -21,7 +21,7 @@ class ImageNormalizeExecutor(
 ) : TaskExecutor {
 
     override val taskType: String = TaskTypes.IMAGE_NORMALIZE
-    override val executorVersion: String = "SwarmOS-Norm-1.0.0"
+    override val executorVersion: String = "NodeMeld-Norm-1.0.0"
     override val supportedScripts: List<OcrScript> = emptyList()
 
     override suspend fun execute(

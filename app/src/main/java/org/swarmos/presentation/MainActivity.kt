@@ -94,7 +94,7 @@ import org.swarmos.presentation.screens.SettingsScreen
 import org.swarmos.presentation.screens.TaskQueueScreen
 import org.swarmos.presentation.screens.WorkflowComposerScreen
 import org.swarmos.presentation.screens.WorkflowLibraryScreen
-import org.swarmos.presentation.theme.SwarmOSTheme
+import org.swarmos.presentation.theme.NodeMeldTheme
 import org.swarmos.presentation.viewmodel.HomeViewModel
 import org.swarmos.presentation.viewmodel.ResearchLabViewModel
 import org.swarmos.presentation.viewmodel.ResultsViewModel
@@ -112,7 +112,7 @@ class MainActivity : ComponentActivity() {
             val homeVm: HomeViewModel = viewModel()
             val preferences by homeVm.preferences.collectAsState()
 
-            SwarmOSTheme(darkTheme = preferences.isDarkMode ?: isSystemInDarkTheme()) {
+            NodeMeldTheme(darkTheme = preferences.isDarkMode ?: isSystemInDarkTheme()) {
                 SwarmAppContent(
                     app = app,
                     homeVm = homeVm

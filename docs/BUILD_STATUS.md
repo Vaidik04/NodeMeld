@@ -1,4 +1,4 @@
-# SwarmOS Build & Verification Status
+# NodeMeld Build & Verification Status
 
 ## Implemented Capabilities
 

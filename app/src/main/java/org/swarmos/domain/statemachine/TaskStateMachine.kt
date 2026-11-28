@@ -6,7 +6,7 @@ import java.util.UUID
 
 /**
  * Pure, deterministic Task State Machine.
- * Enforces valid transitions and transitions tasks according to SwarmOS protocol.
+ * Enforces valid transitions and transitions tasks according to NodeMeld protocol.
  */
 class TaskStateMachine(
     private val maxAttempts: Int = 3,

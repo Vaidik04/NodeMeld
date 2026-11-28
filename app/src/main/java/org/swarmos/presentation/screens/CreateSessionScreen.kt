@@ -168,7 +168,7 @@ fun CreateSessionScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
                         Text(
-                            text = "SwarmOS benchmarks support 2 to 5 devices (coordinator + up to 4 workers).",
+                            text = "NodeMeld benchmarks support 2 to 5 devices (coordinator + up to 4 workers).",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

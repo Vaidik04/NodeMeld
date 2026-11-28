@@ -50,7 +50,7 @@ class SwarmSessionService : Service() {
         super.onCreate()
         createNotificationChannel()
         val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
-        wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SwarmOS::SessionWakeLock")
+        wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "NodeMeld::SessionWakeLock")
 
         val wifiManager = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
         val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -59,7 +59,7 @@ class SwarmSessionService : Service() {
             @Suppress("DEPRECATION")
             WifiManager.WIFI_MODE_FULL_HIGH_PERF
         }
-        wifiLock = wifiManager?.createWifiLock(mode, "SwarmOS::LowLatencyWifiLock")
+        wifiLock = wifiManager?.createWifiLock(mode, "NodeMeld::LowLatencyWifiLock")
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

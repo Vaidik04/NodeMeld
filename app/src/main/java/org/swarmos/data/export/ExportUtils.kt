@@ -54,7 +54,7 @@ object ExportUtils {
      */
     fun generatePlainText(results: List<ResultEntity>): String {
         val sb = StringBuilder()
-        sb.append("SwarmOS - Exported Results\n")
+        sb.append("NodeMeld - Exported Results\n")
         sb.append("Total Items: ${results.size}\n")
         sb.append("Export Date: ${Date()}\n")
         sb.append("=".repeat(60)).append("\n\n")

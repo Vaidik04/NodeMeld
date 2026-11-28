@@ -14,7 +14,7 @@ import java.nio.charset.StandardCharsets
 class TextNormalizeExecutor : TaskExecutor {
 
     override val taskType: String = TaskTypes.TEXT_NORMALIZE
-    override val executorVersion: String = "SwarmOS-TextNorm-1.0.0"
+    override val executorVersion: String = "NodeMeld-TextNorm-1.0.0"
     override val supportedScripts: List<OcrScript> = listOf(OcrScript.LATIN, OcrScript.DEVANAGARI)
 
     override suspend fun execute(

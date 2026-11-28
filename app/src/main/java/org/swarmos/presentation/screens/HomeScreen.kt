@@ -102,7 +102,7 @@ fun HomeScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Hub,
-                            contentDescription = "SwarmOS Logo",
+                            contentDescription = "NodeMeld Logo",
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(28.dp)
                         )
@@ -111,7 +111,7 @@ fun HomeScreen(
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = "SwarmOS",
+                                text = "NodeMeld",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onBackground

@@ -77,7 +77,7 @@ fun OnboardingScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Hub,
-                        contentDescription = "SwarmOS Logo",
+                        contentDescription = "NodeMeld Logo",
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(44.dp)
                     )
@@ -87,7 +87,7 @@ fun OnboardingScreen(
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "SwarmOS",
+                        text = "NodeMeld",
                         style = MaterialTheme.typography.displayMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground
@@ -163,7 +163,7 @@ fun OnboardingScreen(
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Text(
-                        text = "Enter SwarmOS Workbench",
+                        text = "Enter NodeMeld Workbench",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )

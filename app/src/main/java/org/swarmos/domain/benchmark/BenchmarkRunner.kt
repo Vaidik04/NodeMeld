@@ -117,7 +117,7 @@ class BenchmarkRunner(
         canvas.drawText("Section 2: High throughput peer-to-peer wireless data transfer", 50f, 280f, paint)
         canvas.drawText("Section 3: Cryptographic integrity validation with SHA-256", 50f, 330f, paint)
         canvas.drawText("Invoice Number: #98421 - Total Amount: $4,580.00 USD", 50f, 380f, paint)
-        canvas.drawText("Status: Approved by SwarmOS System Coordinator", 50f, 430f, paint)
+        canvas.drawText("Status: Approved by NodeMeld System Coordinator", 50f, 430f, paint)
 
         val file = File(context.cacheDir, "benchmark_synth_${UUID.randomUUID()}.jpg")
         FileOutputStream(file).use { out ->

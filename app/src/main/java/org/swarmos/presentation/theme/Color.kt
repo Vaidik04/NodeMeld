@@ -54,7 +54,7 @@ val SlateTextSecondaryLight = Color(0xFF475569)
 val SlateTextMutedLight = Color(0xFF94A3B8)
 
 /**
- * Extended semantic color palette for SwarmOS operational and research states.
+ * Extended semantic color palette for NodeMeld operational and research states.
  */
 @Immutable
 data class SwarmExtendedColors(

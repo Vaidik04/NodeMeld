@@ -18,7 +18,7 @@ import java.security.spec.ECGenParameterSpec
 class DeviceAttestationKeyManager(
     private val keyAlias: String = "swarmos_attestation_key",
     private val useHardwareStore: Boolean = true,
-    private val attestationChallenge: ByteArray = "SwarmOS-Edge-Attestation-v1".toByteArray(Charsets.UTF_8)
+    private val attestationChallenge: ByteArray = "NodeMeld-Edge-Attestation-v1".toByteArray(Charsets.UTF_8)
 ) {
     private var cachedKeyPair: KeyPair? = null
     private var certificateChainEncoded: List<ByteArray> = emptyList()

@@ -358,7 +358,7 @@ fun SettingsScreen(
                     TextButton(onClick = { showPrivacyPolicy = true }) {
                         Icon(imageVector = Icons.Default.Security, contentDescription = null)
                         Spacer(modifier = Modifier.size(8.dp))
-                        Text("View SwarmOS Offline Privacy Policy")
+                        Text("View NodeMeld Offline Privacy Policy")
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -394,7 +394,7 @@ fun SettingsScreen(
         if (showDeleteConfirm) {
             AlertDialog(
                 onDismissRequest = { showDeleteConfirm = false },
-                title = { Text("Erase All SwarmOS Data?") },
+                title = { Text("Erase All NodeMeld Data?") },
                 text = { Text("This will permanently delete all task records, OCR results, benchmarks, DAG runs, and purge all temporary files from device storage. This action cannot be reversed.") },
                 confirmButton = {
                     Button(
@@ -422,10 +422,10 @@ fun SettingsScreen(
         if (showPrivacyPolicy) {
             AlertDialog(
                 onDismissRequest = { showPrivacyPolicy = false },
-                title = { Text("SwarmOS Offline Privacy Policy") },
+                title = { Text("NodeMeld Offline Privacy Policy") },
                 text = {
                     Text(
-                        "1. SwarmOS operates 100% offline with NO cloud servers, NO user accounts, and NO analytics or telemetry SDKs.\n\n" +
+                        "1. NodeMeld operates 100% offline with NO cloud servers, NO user accounts, and NO analytics or telemetry SDKs.\n\n" +
                         "2. All document transfers occur strictly peer-to-peer over local encrypted Wi-Fi Direct and Bluetooth to user-approved nearby phones.\n\n" +
                         "3. Mutual authentication digits must match and be manually accepted on both screens before any connection is opened.\n\n" +
                         "4. Temporary image files on worker devices are purged immediately upon task execution.\n\n" +
